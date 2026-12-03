@@ -1,6 +1,6 @@
 # idevslop.github.io
 
-The portfolio for [idevslop](https://github.com/idevslop) — a single static page, hand-written and hosted on GitHub Pages.
+The portfolio for [idevslop](https://github.com/idevslop) — a single static page hosted on GitHub Pages.
 
 No framework, no build step, no trackers. The repository grid is pulled live from the GitHub REST API, with a local cache so the page stays fast and survives rate limits.
 
