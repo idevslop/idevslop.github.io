@@ -3,7 +3,7 @@ AUTO-GENERATED FROM THE ARCHIVE
 OBJECTS: 2
 
 Seshat Archive
-  SOURCE: https://github.com/idevslop
+  SOURCE: https://github.com/idevslop/seshat-archive
   SYMBOL: symbols/seshat-archive.png
   TILE:   tiles/seshat-archive.png
 
