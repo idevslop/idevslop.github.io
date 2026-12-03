@@ -41,7 +41,7 @@ To change the deployment source, open **Settings → Pages** and set **Source** 
 
 The archive’s ASCII icons are exported automatically into `branding/icons/` by the [`Export branding icons`](.github/workflows/export-branding-icons.yml) workflow. It runs hourly and on demand, so a newly created public repository gets its branding assets on the next run. This is a build artifact only — there is no download control on the website.
 
-- `icons/symbols/<slug>.png` — the bare ASCII glyph, including the featured/private build.
+- `icons/symbols/<slug>.png` — the bare ASCII glyph for every pinned/featured build and public repo.
 - `icons/tiles/<slug>.png` — the framed archive tile with language badge and object number.
 - All PNGs are 1440 × 1440, white on transparent.
 - Shortcuts are excluded; the profile README repo is excluded by the archive rules.
@@ -52,7 +52,7 @@ The renderer is `scripts/export_branding_icons.py`. It uses the bundled Cascadia
 python scripts/export_branding_icons.py
 ```
 
-If you change `makeSigil()` or the featured build in `assets/js/main.js`, mirror the change in the exporter so the branding files stay in sync.
+If you change `makeSigil()`, the pinned list, or the icon overrides in `assets/js/main.js`, mirror the change in the exporter so the branding files stay in sync.
 
 ## Customize
 
@@ -64,12 +64,15 @@ const CONFIG = {
   profileRepo: 'idevslop',   // excluded from the archive
   exclude: [],               // extra repo names to hide
   github: 'https://github.com/idevslop',
-  featured: [ ... ],         // pinned/private builds shown first
+  pinned: ['seshat-archive'],// shown first, in this order
+  featured: [],              // private builds shown before public repos
   shortcuts: [ ... ],        // desktop shortcuts such as the GitHub index
 };
 ```
 
-- **Projects** — public repos appear automatically in alphabetical order. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Pinned/private work goes in `featured`; external shortcuts go in `shortcuts`.
+`PROJECT_OVERRIDES` maps a public repo to its archive presentation — the Seshat repo uses it for its star icon, showcase image, display name, and longer description.
+
+- **Projects** — public repos appear automatically in alphabetical order, with pinned repos first. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Private builds go in `featured`; external shortcuts go in `shortcuts`.
 - **Boot log** — edit the `lines` array inside `runBoot()`.
 - **Commands** — add cases to `execute()` and rows to `printHelp()`.
 - **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons. Mirror generator changes in `scripts/export_branding_icons.py`.

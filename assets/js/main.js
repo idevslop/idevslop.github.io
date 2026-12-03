@@ -9,28 +9,11 @@ const CONFIG = {
   user: 'idevslop',
   profileRepo: 'idevslop',
   exclude: [],
-  cacheKey: 'idevslop:os:repos:v2',
+  cacheKey: 'idevslop:os:repos:v3',
   cacheMs: 15 * 60 * 1000,
   github: 'https://github.com/idevslop',
-  featured: [
-    {
-      name: 'Seshat Archive',
-      slug: 'seshat-archive',
-      description: 'A native Rust/egui reader for exported Patreon channels. Every downloaded episode in one window.',
-      longDescription: 'Seshat Archive turns exported Patreon folders into a native desktop gallery. Point it at your archive and it indexes what is already on disk. Built in Rust with egui: no database, no cloud, no extra layers.',
-      language: 'Rust',
-      stars: null,
-      forks: null,
-      pushedAt: null,
-      topics: ['rust', 'egui', 'desktop', 'patreon'],
-      url: 'https://github.com/idevslop',
-      linkLabel: 'FOLLOW THE BUILD ↗',
-      badge: 'PRIVATE BUILD',
-      featured: true,
-      logoKind: 'star',
-      showcase: 'assets/img/seshat-showcase.jpg',
-    },
-  ],
+  pinned: ['seshat-archive'],
+  featured: [],
   shortcuts: [
     {
       name: 'GitHub / All Repos',
@@ -48,6 +31,16 @@ const CONFIG = {
       logoKind: 'folder',
     },
   ],
+};
+
+const PROJECT_OVERRIDES = {
+  'seshat-archive': {
+    name: 'Seshat Archive',
+    slug: 'seshat-archive',
+    logoKind: 'star',
+    showcase: 'assets/img/seshat-showcase.jpg',
+    longDescription: 'Seshat Archive turns exported Patreon folders into a local, searchable library — and can download new creators or posts into it. Everything runs natively: no browser, no server, no database.',
+  },
 };
 
 const BANNER = [
@@ -482,25 +475,43 @@ function isProject(repo) {
 }
 
 function buildProjects(repos) {
-  const featured = CONFIG.featured.map((project) => ({ ...project, logoKind: project.logoKind || 'sigil' }));
+  const featured = CONFIG.featured.map((project) => ({ ...project, logoKind: project.logoKind || 'sigil', private: true }));
+  const pinnedNames = CONFIG.pinned || [];
   const publicProjects = repos
     .filter(isProject)
-    .map((repo) => ({
-      name: repo.name,
-      slug: repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      description: repo.description || 'No description in the repository metadata.',
-      longDescription: repo.description || 'No description in the repository metadata.',
-      language: repo.language || 'Other',
-      stars: repo.stargazers_count,
-      forks: repo.forks_count,
-      pushedAt: repo.pushed_at,
-      topics: repo.topics,
-      url: repo.html_url,
-      linkLabel: 'OPEN ON GITHUB ↗',
-      badge: repo.archived ? 'ARCHIVED' : 'PUBLIC REPO',
-      external: false,
-      logoKind: 'sigil',
-    }));
+    .slice()
+    .sort((a, b) => {
+      const aPinned = pinnedNames.indexOf(a.name);
+      const bPinned = pinnedNames.indexOf(b.name);
+      if (aPinned !== -1 || bPinned !== -1) {
+        if (aPinned === -1) return 1;
+        if (bPinned === -1) return -1;
+        return aPinned - bPinned;
+      }
+      return a.name.localeCompare(b.name);
+    })
+    .map((repo) => {
+      const overrides = PROJECT_OVERRIDES[repo.name] || {};
+      const slug = repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      return {
+        name: overrides.name || repo.name,
+        slug: overrides.slug || slug,
+        description: overrides.description || repo.description || 'No description in the repository metadata.',
+        longDescription: overrides.longDescription || repo.description || 'No description in the repository metadata.',
+        language: repo.language || 'Other',
+        stars: repo.stargazers_count,
+        forks: repo.forks_count,
+        pushedAt: repo.pushed_at,
+        topics: (repo.topics && repo.topics.length) ? repo.topics : (overrides.topics || []),
+        url: repo.html_url,
+        linkLabel: 'OPEN ON GITHUB ↗',
+        badge: repo.archived ? 'ARCHIVED' : 'PUBLIC REPO',
+        external: false,
+        logoKind: overrides.logoKind || 'sigil',
+        showcase: overrides.showcase,
+        private: false,
+      };
+    });
   const shortcuts = CONFIG.shortcuts.map((project) => ({ ...project, logoKind: project.logoKind || 'folder' }));
 
   const projects = [...featured, ...publicProjects, ...shortcuts];
@@ -635,7 +646,7 @@ function renderGallery() {
         <span class="object-lang">${escapeHtml(project.language)}</span>
         <span class="object-badge">${escapeHtml(project.badge)}</span>
         ${project.stars == null ? '' : `<span class="object-stat">★ ${project.stars}</span>`}
-        <span class="object-updated">${project.external ? 'OPEN ↗' : project.pushedAt ? escapeHtml(timeAgo(project.pushedAt)) : project.featured ? 'IN DEV' : 'PRIVATE'}</span>
+        <span class="object-updated">${project.external ? 'OPEN ↗' : project.pushedAt ? escapeHtml(timeAgo(project.pushedAt)) : project.private ? 'IN DEV' : '—'}</span>
       </span>
     `;
 
@@ -837,7 +848,7 @@ function openWindow(index) {
   const releaseToken = ++state.releaseToken;
 
   windowTitle.textContent = `${project.name.toUpperCase()}.EXE`;
-  windowKicker.textContent = project.featured ? 'PRIVATE BUILD / OBJECT' : 'REPOSITORY / OBJECT';
+  windowKicker.textContent = project.private ? 'PRIVATE BUILD / OBJECT' : 'REPOSITORY / OBJECT';
   windowName.textContent = project.name;
   windowDesc.textContent = project.longDescription || project.description;
   windowLogo.textContent = project.logo;
@@ -845,14 +856,14 @@ function openWindow(index) {
   windowStars.textContent = project.stars == null ? '—' : `${project.stars} ★`;
   windowUpdated.textContent = project.pushedAt
     ? `${timeAgo(project.pushedAt)} (${new Date(project.pushedAt).toLocaleDateString()})`
-    : 'PRIVATE BUILD';
+    : project.private ? 'PRIVATE BUILD' : '—';
   windowTopics.textContent = project.topics.length
     ? project.topics.map((topic) => `#${topic}`).join(' ')
     : '—';
   windowLink.href = project.url;
   windowLink.textContent = project.linkLabel || 'OPEN ON GITHUB ↗';
   windowLink.hidden = !project.url;
-  windowFoot.textContent = project.featured
+  windowFoot.textContent = project.private
     ? 'PRIVATE BUILD · FOLLOW THE BUILD ON GITHUB'
     : 'ESC TO CLOSE';
 
@@ -873,7 +884,7 @@ function openWindow(index) {
     windowShowcaseLink.removeAttribute('href');
   }
 
-  if (!project.featured && !project.external) {
+  if (!project.private && !project.external) {
     loadLatestRelease(project, releaseToken);
   }
 

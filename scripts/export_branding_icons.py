@@ -38,15 +38,14 @@ LOGIN = "idevslop"
 PROFILE_REPO = "idevslop"
 EXCLUDE = set()
 
-FEATURED = [
-    {
-        "name": "Seshat Archive",
-        "slug": "seshat-archive",
-        "language": "Rust",
-        "url": "https://github.com/idevslop",
+FEATURED = []
+PINNED = ["seshat-archive"]
+REPO_OVERRIDES = {
+    "seshat-archive": {
+        "display_name": "Seshat Archive",
         "logo_kind": "star",
     },
-]
+}
 
 STAR_LOGO = [
     "    ██    ",
@@ -124,22 +123,33 @@ def fetch_repos() -> list[dict]:
 def build_projects(repos: list[dict]) -> list[dict]:
     projects = []
 
-    for index, featured in enumerate(FEATURED):
-        projects.append({**featured, "index": index})
+    for featured in FEATURED:
+        projects.append({**featured, "index": len(projects)})
 
-    for repo in repos:
-        if repo.get("fork"):
-            continue
-        name = repo["name"]
-        if name == PROFILE_REPO or name in EXCLUDE:
-            continue
+    pin_order = {name: index for index, name in enumerate(PINNED)}
+    public_repos = [
+        repo
+        for repo in repos
+        if not repo.get("fork")
+        and repo["name"] != PROFILE_REPO
+        and repo["name"] not in EXCLUDE
+    ]
+    public_repos.sort(
+        key=lambda repo: (
+            pin_order.get(repo["name"], len(pin_order)),
+            repo["name"].lower(),
+        )
+    )
+
+    for repo in public_repos:
+        overrides = REPO_OVERRIDES.get(repo["name"], {})
         projects.append(
             {
-                "name": name,
-                "slug": slugify(name),
+                "name": overrides.get("display_name", repo["name"]),
+                "slug": slugify(repo["name"]),
                 "language": repo.get("language") or "Other",
                 "url": repo.get("html_url", ""),
-                "logo_kind": "sigil",
+                "logo_kind": overrides.get("logo_kind", "sigil"),
                 "index": len(projects),
             }
         )
