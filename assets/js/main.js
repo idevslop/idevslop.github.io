@@ -1278,7 +1278,7 @@ function initEvents() {
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [windowClose, windowLink, windowStar, windowRelease, windowShowcaseLink].filter((element) => (
+    const focusable = [windowClose, windowStar, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
       element
       && !element.hidden
       && element.getAttribute('aria-disabled') !== 'true'

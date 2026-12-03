@@ -1107,7 +1107,17 @@ body.no-fx .screen-content {
 }
 
 .window-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 7px 9px;
   border-color: var(--line-strong);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .window-release-note {
