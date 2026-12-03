@@ -67,7 +67,7 @@ const CONFIG = {
 };
 ```
 
-- **Projects** — public repos appear automatically. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Pinned/private work goes in `featured`; external shortcuts go in `shortcuts`.
+- **Projects** — public repos appear automatically in alphabetical order. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Pinned/private work goes in `featured`; external shortcuts go in `shortcuts`.
 - **Boot log** — edit the `lines` array inside `runBoot()`.
 - **Commands** — add cases to `execute()` and rows to `printHelp()`.
 - **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons. Mirror generator changes in `scripts/export_branding_icons.py`.

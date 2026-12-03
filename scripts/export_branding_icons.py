@@ -107,7 +107,7 @@ def slugify(name: str) -> str:
 def fetch_repos() -> list[dict]:
     url = (
         f"https://api.github.com/users/{LOGIN}/repos"
-        "?per_page=100&sort=pushed&direction=desc"
+        "?per_page=100&sort=full_name&direction=asc"
     )
     headers = {"User-Agent": "idevslop-branding-exporter"}
     token = os.environ.get("GITHUB_TOKEN")

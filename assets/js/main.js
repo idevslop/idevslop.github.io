@@ -9,7 +9,7 @@ const CONFIG = {
   user: 'idevslop',
   profileRepo: 'idevslop',
   exclude: [],
-  cacheKey: 'idevslop:os:repos:v1',
+  cacheKey: 'idevslop:os:repos:v2',
   cacheMs: 15 * 60 * 1000,
   github: 'https://github.com/idevslop',
   featured: [
@@ -456,7 +456,7 @@ function writeCache(repos) {
 }
 
 async function fetchRepos() {
-  const url = `https://api.github.com/users/${encodeURIComponent(CONFIG.user)}/repos?per_page=100&sort=pushed&direction=desc`;
+  const url = `https://api.github.com/users/${encodeURIComponent(CONFIG.user)}/repos?per_page=100&sort=full_name&direction=asc`;
   const response = await fetch(url, {
     headers: { Accept: 'application/vnd.github+json' },
     cache: 'no-store',
