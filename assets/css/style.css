@@ -581,6 +581,122 @@ body.no-fx .screen-content {
   height: auto;
 }
 
+/* Snake minigame ----------------------------------------------------------- */
+
+.snake-panel {
+  width: min(100%, 820px);
+  margin: 10px 0 6px;
+  border: 1px solid var(--line-strong);
+  background: #000;
+  font-family: var(--mono);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.snake-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--dim);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.snake-title {
+  color: var(--ink);
+  text-shadow: var(--glow);
+}
+
+.snake-stats {
+  color: var(--faint);
+}
+
+.snake-stats b {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.snake-hint {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.snake-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+  outline: none;
+}
+
+.snake-board:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.snake-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.snake-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  grid-template-rows: repeat(2, 28px);
+  gap: 4px;
+}
+
+.snake-dpad button:nth-child(1) { grid-column: 2; grid-row: 1; }
+.snake-dpad button:nth-child(2) { grid-column: 1; grid-row: 2; }
+.snake-dpad button:nth-child(3) { grid-column: 2; grid-row: 2; }
+.snake-dpad button:nth-child(4) { grid-column: 3; grid-row: 2; }
+
+.snake-dpad button,
+.snake-actions button {
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.snake-dpad button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.snake-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.snake-actions button {
+  padding: 8px 12px;
+}
+
+.snake-dpad button:hover,
+.snake-dpad button:focus-visible,
+.snake-actions button:hover,
+.snake-actions button:focus-visible {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #000;
+  outline: none;
+}
+
 .noscript-panel {
   max-width: 54ch;
   margin: 40px auto;
@@ -1106,20 +1222,6 @@ body.no-fx .screen-content {
   gap: 8px;
 }
 
-.window-star {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  padding: 7px 9px;
-  border-color: var(--line-strong);
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 .window-release-note {
   margin: 10px 0 0;
   color: var(--faint);
@@ -1475,6 +1577,14 @@ body.no-fx .power {
 
   .terminal-ad p {
     font-size: 14px;
+  }
+
+  .snake-hud {
+    gap: 8px 12px;
+  }
+
+  .snake-hint {
+    margin-left: 0;
   }
 
   .desktop-menus {

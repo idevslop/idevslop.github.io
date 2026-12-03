@@ -54,7 +54,7 @@ const BANNER = [
 ].join('\n');
 
 const COMMANDS = [
-  'help', 'repos', 'seshat', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
+  'help', 'repos', 'seshat', 'snake', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
   'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
 ];
 
@@ -92,7 +92,6 @@ const windowStars = $('#window-stars');
 const windowUpdated = $('#window-updated');
 const windowTopics = $('#window-topics');
 const windowLink = $('#window-link');
-const windowStar = $('#window-star');
 const windowRelease = $('#window-release');
 const windowReleaseNote = $('#window-release-note');
 const windowShowcase = $('#window-showcase');
@@ -908,14 +907,6 @@ function openWindow(index) {
   windowLink.textContent = project.linkLabel || 'OPEN ON GITHUB ↗';
   windowLink.hidden = !project.url;
 
-  const canStar = !project.private && !project.external && Boolean(project.url);
-  windowStar.hidden = !canStar;
-  if (canStar) {
-    windowStar.href = project.url;
-    windowStar.title = `Open ${project.name} on GitHub to star it`;
-    windowStar.setAttribute('aria-label', `Open ${project.name} on GitHub to star it`);
-  }
-
   windowFoot.textContent = project.private
     ? 'PRIVATE BUILD · FOLLOW THE BUILD ON GITHUB'
     : 'ESC TO CLOSE';
@@ -956,7 +947,6 @@ function closeWindow() {
   windowRelease.hidden = true;
   windowReleaseNote.hidden = true;
   windowShowcase.hidden = true;
-  windowStar.hidden = true;
   objectWindow.hidden = true;
   windowScrim.hidden = true;
   document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
@@ -977,6 +967,332 @@ function closeWindow() {
 }
 
 /* --------------------------------------------------------------------------
+   Snake
+   -------------------------------------------------------------------------- */
+
+function readSnakeBest() {
+  try {
+    return Math.max(0, Number(localStorage.getItem('idevslop:snake-best')) || 0);
+  } catch (error) {
+    return 0;
+  }
+}
+
+function saveSnakeBest(value) {
+  try {
+    localStorage.setItem('idevslop:snake-best', String(value));
+  } catch (error) {
+    /* storage blocked */
+  }
+}
+
+const snakeGame = {
+  active: false,
+  panel: null,
+  canvas: null,
+  ctx: null,
+  scoreEl: null,
+  bestEl: null,
+  snake: [],
+  direction: { x: 1, y: 0 },
+  nextDirection: { x: 1, y: 0 },
+  food: { x: 0, y: 0 },
+  score: 0,
+  best: readSnakeBest(),
+  timer: null,
+  paused: false,
+  gameOver: false,
+  cols: 40,
+  rows: 20,
+  cell: 20,
+  width: 800,
+  height: 400,
+};
+
+function updateSnakeHud() {
+  if (snakeGame.scoreEl) snakeGame.scoreEl.textContent = String(snakeGame.score).padStart(3, '0');
+  if (snakeGame.bestEl) snakeGame.bestEl.textContent = String(snakeGame.best).padStart(3, '0');
+}
+
+function placeSnakeFood() {
+  let guard = 0;
+  do {
+    snakeGame.food = {
+      x: Math.floor(Math.random() * snakeGame.cols),
+      y: Math.floor(Math.random() * snakeGame.rows),
+    };
+    guard += 1;
+  } while (guard < 1000 && snakeGame.snake.some((segment) => (
+    segment.x === snakeGame.food.x && segment.y === snakeGame.food.y
+  )));
+}
+
+function drawSnake() {
+  const { ctx, width, height, cell, cols, rows, snake, food, paused, gameOver, score, best } = snakeGame;
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= cols; x += 1) {
+    ctx.moveTo(x * cell + 0.5, 0);
+    ctx.lineTo(x * cell + 0.5, height);
+  }
+  for (let y = 0; y <= rows; y += 1) {
+    ctx.moveTo(0, y * cell + 0.5);
+    ctx.lineTo(width, y * cell + 0.5);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+
+  snake.forEach((segment, index) => {
+    const inset = index === 0 ? 2 : 4;
+    ctx.fillStyle = index === 0
+      ? '#f4f4f4'
+      : `rgba(255, 255, 255, ${Math.max(0.32, 0.82 - index * 0.03)})`;
+    if (index === 0) {
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.45)';
+      ctx.shadowBlur = 8;
+    }
+    ctx.fillRect(segment.x * cell + inset, segment.y * cell + inset, cell - inset * 2, cell - inset * 2);
+    ctx.shadowBlur = 0;
+  });
+
+  const centerX = (food.x + 0.5) * cell;
+  const centerY = (food.y + 0.5) * cell;
+  const radius = cell * 0.34;
+  ctx.fillStyle = '#f4f4f4';
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.55)';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(centerX, centerY - radius);
+  ctx.lineTo(centerX + radius * 0.32, centerY - radius * 0.32);
+  ctx.lineTo(centerX + radius, centerY);
+  ctx.lineTo(centerX + radius * 0.32, centerY + radius * 0.32);
+  ctx.lineTo(centerX, centerY + radius);
+  ctx.lineTo(centerX - radius * 0.32, centerY + radius * 0.32);
+  ctx.lineTo(centerX - radius, centerY);
+  ctx.lineTo(centerX - radius * 0.32, centerY - radius * 0.32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  if (paused || gameOver) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.76)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#f4f4f4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '24px "Cascadia Mono", "Consolas", monospace';
+    ctx.fillText(paused ? 'PAUSED' : 'GAME OVER', width / 2, height / 2 - 20);
+    ctx.font = '11px "Cascadia Mono", "Consolas", monospace';
+    ctx.fillStyle = '#a8a8a8';
+    if (gameOver) {
+      ctx.fillText(`SCORE ${String(score).padStart(3, '0')} · BEST ${String(best).padStart(3, '0')}`, width / 2, height / 2 + 12);
+      ctx.fillText('ENTER TO RESTART · ESC TO EXIT', width / 2, height / 2 + 34);
+    } else {
+      ctx.fillText('SPACE TO RESUME · ESC TO EXIT', width / 2, height / 2 + 12);
+    }
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+function setSnakeDirection(x, y) {
+  if (!snakeGame.active || snakeGame.gameOver) return;
+  const current = snakeGame.direction;
+  if (x === -current.x && y === -current.y) return;
+  snakeGame.nextDirection = { x, y };
+}
+
+function toggleSnakePause() {
+  if (!snakeGame.active || snakeGame.gameOver) return;
+  snakeGame.paused = !snakeGame.paused;
+  drawSnake();
+}
+
+function endSnakeGame() {
+  snakeGame.gameOver = true;
+  clearInterval(snakeGame.timer);
+  snakeGame.timer = null;
+  drawSnake();
+}
+
+function snakeTick() {
+  const game = snakeGame;
+  if (!game.active || game.paused || game.gameOver) return;
+
+  game.direction = game.nextDirection;
+  const head = game.snake[0];
+  const next = { x: head.x + game.direction.x, y: head.y + game.direction.y };
+
+  if (next.x < 0 || next.y < 0 || next.x >= game.cols || next.y >= game.rows) {
+    endSnakeGame();
+    return;
+  }
+
+  const eating = next.x === game.food.x && next.y === game.food.y;
+  const body = eating ? game.snake : game.snake.slice(0, -1);
+  if (body.some((segment) => segment.x === next.x && segment.y === next.y)) {
+    endSnakeGame();
+    return;
+  }
+
+  game.snake.unshift(next);
+  if (eating) {
+    game.score += 1;
+    if (game.score > game.best) {
+      game.best = game.score;
+      saveSnakeBest(game.best);
+    }
+    placeSnakeFood();
+    updateSnakeHud();
+  } else {
+    game.snake.pop();
+  }
+  drawSnake();
+}
+
+function handleSnakeKey(event) {
+  const key = event.key.toLowerCase();
+  const handled = [
+    'arrowup', 'w', 'arrowdown', 's', 'arrowleft', 'a', 'arrowright', 'd',
+    ' ', 'enter', 'escape',
+  ].includes(key);
+  if (!handled) return;
+  event.preventDefault();
+
+  if (key === 'escape') {
+    exitSnake();
+    return;
+  }
+  if (key === 'enter') {
+    if (snakeGame.gameOver) resetSnake();
+    return;
+  }
+  if (key === ' ') {
+    toggleSnakePause();
+    return;
+  }
+  if (snakeGame.gameOver) return;
+
+  if (key === 'arrowup' || key === 'w') setSnakeDirection(0, -1);
+  if (key === 'arrowdown' || key === 's') setSnakeDirection(0, 1);
+  if (key === 'arrowleft' || key === 'a') setSnakeDirection(-1, 0);
+  if (key === 'arrowright' || key === 'd') setSnakeDirection(1, 0);
+}
+
+function resetSnake() {
+  if (!snakeGame.active) return;
+  clearInterval(snakeGame.timer);
+
+  const centerX = Math.floor(snakeGame.cols / 2);
+  const centerY = Math.floor(snakeGame.rows / 2);
+  snakeGame.snake = [
+    { x: centerX, y: centerY },
+    { x: centerX - 1, y: centerY },
+    { x: centerX - 2, y: centerY },
+  ];
+  snakeGame.direction = { x: 1, y: 0 };
+  snakeGame.nextDirection = { x: 1, y: 0 };
+  snakeGame.score = 0;
+  snakeGame.paused = false;
+  snakeGame.gameOver = false;
+  snakeGame.best = readSnakeBest();
+  placeSnakeFood();
+  updateSnakeHud();
+  drawSnake();
+  snakeGame.timer = setInterval(snakeTick, 110);
+
+  if (snakeGame.canvas) snakeGame.canvas.focus({ preventScroll: true });
+}
+
+function exitSnake() {
+  if (!snakeGame.active) return;
+  clearInterval(snakeGame.timer);
+  snakeGame.timer = null;
+  const score = snakeGame.score;
+  const best = snakeGame.best;
+  snakeGame.active = false;
+
+  if (snakeGame.panel) snakeGame.panel.remove();
+  snakeGame.panel = null;
+  snakeGame.canvas = null;
+  snakeGame.ctx = null;
+  snakeGame.scoreEl = null;
+  snakeGame.bestEl = null;
+
+  terminalInput.hidden = false;
+  appendLine(`<span class="dim">[SNAKE] session ended · score ${score} · best ${best}</span>`);
+  if (finePointer && !state.booting) input.focus({ preventScroll: true });
+  scrollOutput();
+}
+
+function launchSnake() {
+  if (snakeGame.active || state.galleryOpen || state.booting) return;
+
+  const line = appendLine(`
+    <div class="snake-panel" role="group" aria-label="Snake minigame">
+      <div class="snake-hud">
+        <span class="snake-title">SNAKE.EXE</span>
+        <span class="snake-stats">SCORE <b data-snake-score>000</b> · BEST <b data-snake-best>000</b></span>
+        <span class="snake-hint">[SPACE] PAUSE · [ESC] EXIT</span>
+      </div>
+      <canvas class="snake-board" width="800" height="400" tabindex="0" aria-label="Snake game board. Use arrow keys or W A S D to steer."></canvas>
+      <div class="snake-controls">
+        <div class="snake-dpad">
+          <button type="button" data-snake-dir="up" aria-label="Move up">↑</button>
+          <button type="button" data-snake-dir="left" aria-label="Move left">←</button>
+          <button type="button" data-snake-dir="down" aria-label="Move down">↓</button>
+          <button type="button" data-snake-dir="right" aria-label="Move right">→</button>
+        </div>
+        <div class="snake-actions">
+          <button type="button" data-snake-pause>PAUSE</button>
+          <button type="button" data-snake-exit>EXIT</button>
+        </div>
+      </div>
+    </div>
+  `);
+
+  snakeGame.active = true;
+  snakeGame.panel = line;
+  snakeGame.canvas = line.querySelector('.snake-board');
+  snakeGame.ctx = snakeGame.canvas.getContext('2d');
+  snakeGame.scoreEl = line.querySelector('[data-snake-score]');
+  snakeGame.bestEl = line.querySelector('[data-snake-best]');
+  terminalInput.hidden = true;
+
+  const directions = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+  snakeGame.canvas.addEventListener('click', () => {
+    snakeGame.canvas.focus({ preventScroll: true });
+  });
+  line.querySelectorAll('[data-snake-dir]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const direction = directions[button.dataset.snakeDir];
+      if (direction) setSnakeDirection(direction[0], direction[1]);
+      snakeGame.canvas.focus({ preventScroll: true });
+    });
+  });
+  line.querySelector('[data-snake-pause]').addEventListener('click', () => {
+    toggleSnakePause();
+    snakeGame.canvas.focus({ preventScroll: true });
+  });
+  line.querySelector('[data-snake-exit]').addEventListener('click', exitSnake);
+
+  const top = line.getBoundingClientRect().top - output.getBoundingClientRect().top + output.scrollTop;
+  requestAnimationFrame(() => {
+    output.scrollTop = Math.max(0, top - 8);
+  });
+  resetSnake();
+}
+
+/* --------------------------------------------------------------------------
    Commands
    -------------------------------------------------------------------------- */
 
@@ -985,6 +1301,7 @@ function printHelp() {
     ['help', 'show this command index'],
     ['repos', 'open the project archive'],
     ['seshat', 'advertise the Seshat Archive app'],
+    ['snake', 'play a light snake minigame'],
     ['about', 'read the operator profile'],
     ['whoami', 'print the current user'],
     ['github', 'open github.com/idevslop'],
@@ -1062,6 +1379,10 @@ function execute(raw, options = {}) {
       printSeshat();
       break;
 
+    case 'snake':
+      launchSnake();
+      break;
+
     case 'about':
       printAbout();
       break;
@@ -1137,6 +1458,13 @@ function initEvents() {
       return;
     }
 
+    if (snakeGame.active) {
+      const onControl = event.target instanceof Element && event.target.closest('.snake-controls button');
+      if (onControl && (event.key === ' ' || event.key === 'Enter')) return;
+      handleSnakeKey(event);
+      return;
+    }
+
     if (event.key === 'Escape') {
       if (state.windowOpen) {
         closeWindow();
@@ -1158,7 +1486,7 @@ function initEvents() {
   });
 
   screen.addEventListener('click', (event) => {
-    if (!finePointer || state.booting || state.galleryOpen) return;
+    if (!finePointer || state.booting || state.galleryOpen || snakeGame.active) return;
     if (event.target.closest('a, button, input, textarea, select')) return;
     if (window.getSelection().toString()) return;
     input.focus({ preventScroll: true });
@@ -1168,7 +1496,7 @@ function initEvents() {
     const command = event.target.closest('[data-cmd]');
     if (!command) return;
     execute(command.dataset.cmd || '');
-    if (!state.galleryOpen && !state.booting && finePointer) {
+    if (!state.galleryOpen && !state.booting && !snakeGame.active && finePointer) {
       input.focus({ preventScroll: true });
     }
   });
@@ -1178,7 +1506,7 @@ function initEvents() {
     const value = input.value;
     input.value = '';
     execute(value);
-    if (!state.galleryOpen && !state.booting) {
+    if (!state.galleryOpen && !state.booting && !snakeGame.active) {
       input.focus({ preventScroll: true });
     }
   });
@@ -1278,7 +1606,7 @@ function initEvents() {
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [windowClose, windowStar, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
+    const focusable = [windowClose, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
       element
       && !element.hidden
       && element.getAttribute('aria-disabled') !== 'true'
