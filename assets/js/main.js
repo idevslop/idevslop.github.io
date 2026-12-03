@@ -116,6 +116,7 @@ const state = {
   galleryOpen: false,
   windowOpen: false,
   windowProject: null,
+  pendingWindowSlug: null,
   releaseToken: 0,
   selectedIndex: 0,
   lastFocus: null,
@@ -407,12 +408,15 @@ function finishBoot() {
     setTimeout(() => input.focus({ preventScroll: true }), 50);
   }
 
-  if (location.hash === '#repos' && !state.deepLinkOpened) {
+  const deepLink = parseDeepLink();
+  if (deepLink && !state.deepLinkOpened) {
     state.deepLinkOpened = true;
-    setTimeout(() => openGallery(), 260);
+    setTimeout(() => {
+      openGallery();
+      if (deepLink.slug) openWindowBySlug(deepLink.slug);
+    }, 260);
   }
 }
-
 /* --------------------------------------------------------------------------
    GitHub data
    -------------------------------------------------------------------------- */
@@ -561,6 +565,9 @@ function applyRepos(repos, at, source) {
 
   if (state.galleryOpen) {
     renderGallery();
+    if (state.pendingWindowSlug && !state.windowOpen) {
+      openWindowBySlug(state.pendingWindowSlug);
+    }
     if (!state.windowOpen) focusSelected();
   } else {
     updateSyncLabels();
@@ -664,6 +671,33 @@ function focusSelected() {
   if (!state.galleryOpen || state.windowOpen) return;
   const card = objectGrid.querySelector(`.object[data-index="${state.selectedIndex}"]`);
   if (card) card.focus({ preventScroll: false });
+}
+
+function parseDeepLink() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  if (!raw) return null;
+  const parts = raw.split('/');
+  const view = parts.shift();
+  if (view !== 'repo' && view !== 'repos') return null;
+  const slug = parts.length ? decodeURIComponent(parts.join('/')) : '';
+  return { view, slug };
+}
+
+function openWindowBySlug(slug) {
+  const normalized = String(slug || '').toLowerCase();
+  if (!normalized) return;
+
+  const index = state.projects.findIndex((project) => (
+    !project.external && (project.slug || '').toLowerCase() === normalized
+  ));
+
+  if (index === -1) {
+    state.pendingWindowSlug = state.loading ? normalized : null;
+    return;
+  }
+
+  state.pendingWindowSlug = null;
+  openWindow(index);
 }
 
 function openGallery() {
@@ -847,6 +881,14 @@ function openWindow(index) {
   state.windowProject = project;
   const releaseToken = ++state.releaseToken;
 
+  if (state.galleryOpen) {
+    try {
+      history.replaceState(null, '', `#repo/${encodeURIComponent(project.slug || project.name)}`);
+    } catch (error) {
+      /* history blocked */
+    }
+  }
+
   windowTitle.textContent = `${project.name.toUpperCase()}.EXE`;
   windowKicker.textContent = project.private ? 'PRIVATE BUILD / OBJECT' : 'REPOSITORY / OBJECT';
   windowName.textContent = project.name;
@@ -906,6 +948,14 @@ function closeWindow() {
   objectWindow.hidden = true;
   windowScrim.hidden = true;
   document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
+
+  if (state.galleryOpen) {
+    try {
+      history.replaceState(null, '', '#repos');
+    } catch (error) {
+      /* history blocked */
+    }
+  }
 
   if (state.lastFocus && document.contains(state.lastFocus) && state.lastFocus.offsetParent !== null) {
     state.lastFocus.focus({ preventScroll: true });
@@ -1198,6 +1248,20 @@ function initEvents() {
 
   windowClose.addEventListener('click', closeWindow);
   windowScrim.addEventListener('click', closeWindow);
+
+  window.addEventListener('hashchange', () => {
+    if (!state.booted) return;
+
+    const deepLink = parseDeepLink();
+    if (!deepLink) {
+      if (state.galleryOpen) closeGallery();
+      return;
+    }
+
+    if (!state.galleryOpen) openGallery();
+    if (deepLink.slug) openWindowBySlug(deepLink.slug);
+    else if (state.windowOpen) closeWindow();
+  });
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;

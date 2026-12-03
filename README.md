@@ -10,7 +10,7 @@ Single static page. No framework, no build step, no trackers.
 
 - **Boot sequence** — BIOS check, memory test, kernel load, and a progress bar. Any key or tap skips it.
 - **Terminal shell** — command history, tab completion, clickable commands, and inline links. Supports `help`, `repos`, `seshat`, `about`, `whoami`, `github`, `date`, `ls`, `cat readme.txt`, `clear`, `reboot`, `banner`, `fx`, and a couple of hidden jokes.
-- **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window.
+- **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window. Opening an inspector updates the URL to `#repo/<slug>`, so every repository is linkable.
 - **Release downloads** — every public repo inspector resolves the latest GitHub release. If it has assets, the download button points straight at the newest asset (preferring one matching the visitor’s OS); otherwise it opens the release page. Repos without releases show a clear `NO RELEASES` state.
 - **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player). The `seshat` command prints the same showcase into the terminal with a short pitch and repo/release links.
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
@@ -29,7 +29,7 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-A server is required so the API request and the CRT textures load normally. Add `#repos` to the URL to deep-link straight into the project archive after boot.
+A server is required so the API request and the CRT textures load normally. Add `#repos` to the URL to deep-link into the project archive, or `#repo/<slug>` to open a specific repository — for example `/#repo/seshat-archive`.
 
 ## Publish
 
