@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 — signal lost / idevslop</title>
+  <meta name="description" content="That page isn't in the archive.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var theme;
+      try {
+        theme = localStorage.getItem('idevslop-theme');
+        if (!theme) {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+      } catch (e) {
+        theme = 'dark';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+  <div class="grid-field" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="idevslop, back to the index">
+        <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5 13.9 10.1 21.5 12 13.9 13.9 12 21.5 10.1 13.9 2.5 12 10.1 10.1Z"/>
+        </svg>
+        <span class="brand-word">IDEVSLOP</span>
+        <span class="brand-tag">/ 404</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/">Index</a>
+        <a class="nav-ext" href="https://github.com/idevslop" target="_blank" rel="noopener">
+          GitHub
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="notfound wrap">
+    <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>Error / 404</p>
+    <h1>Signal<br><em>lost.</em></h1>
+    <p class="lede">That page isn&rsquo;t in the archive. It may have moved, or it may never have existed &mdash; hard to tell out here.</p>
+    <div class="actions">
+      <a class="btn btn-solid" href="/">
+        Back to the index
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/idevslop" target="_blank" rel="noopener">
+        github.com/idevslop
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+      </a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5 13.9 10.1 21.5 12 13.9 13.9 12 21.5 10.1 13.9 2.5 12 10.1 10.1Z"/>
+        </svg>
+        <span>© <span id="year">2026</span> idevslop</span>
+      </div>
+      <p class="footer-note">Independent software · Monochrome by design</p>
+      <div class="footer-links">
+        <a href="https://github.com/idevslop" target="_blank" rel="noopener">GitHub</a>
+        <span aria-hidden="true">/</span>
+        <a href="/">Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
