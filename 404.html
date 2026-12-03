@@ -1,84 +1,57 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>404 — signal lost / idevslop</title>
-  <meta name="description" content="That page isn't in the archive.">
+  <title>404 — signal lost / IDEVSLOP/OS</title>
+  <meta name="description" content="That page is not in the archive.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#080808">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <script>
-    (function () {
-      var theme;
-      try {
-        theme = localStorage.getItem('idevslop-theme');
-        if (!theme) {
-          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        }
-      } catch (e) {
-        theme = 'dark';
-      }
-      document.documentElement.dataset.theme = theme;
-    })();
-  </script>
+  <link rel="preload" href="/assets/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
-  <div class="grid-field" aria-hidden="true"></div>
+  <div class="monitor">
+    <div class="bezel">
+      <div class="screen">
+        <div class="screen-content">
+          <header class="os-bar">
+            <span class="os-id">IDEVSLOP/OS <span class="dim">v1.0.4</span></span>
+            <span class="os-mode">SIGNAL LOST</span>
+            <span class="os-clock">404</span>
+          </header>
 
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="/" aria-label="idevslop, back to the index">
-        <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.5 13.9 10.1 21.5 12 13.9 13.9 12 21.5 10.1 13.9 2.5 12 10.1 10.1Z"/>
-        </svg>
-        <span class="brand-word">IDEVSLOP</span>
-        <span class="brand-tag">/ 404</span>
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="/">Index</a>
-        <a class="nav-ext" href="https://github.com/idevslop" target="_blank" rel="noopener">
-          GitHub
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
-        </a>
-      </nav>
-    </div>
-  </header>
+          <main class="notfound">
+            <p class="notfound-code" aria-hidden="true">404</p>
+            <h1>SIGNAL LOST</h1>
+            <p>The requested page is not in the archive. It may have moved, or it may never have existed.</p>
+            <a class="window-link" href="/">RETURN TO TERMINAL ←</a>
+          </main>
+        </div>
 
-  <main class="notfound wrap">
-    <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>Error / 404</p>
-    <h1>Signal<br><em>lost.</em></h1>
-    <p class="lede">That page isn&rsquo;t in the archive. It may have moved, or it may never have existed &mdash; hard to tell out here.</p>
-    <div class="actions">
-      <a class="btn btn-solid" href="/">
-        Back to the index
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
-      </a>
-      <a class="btn btn-ghost" href="https://github.com/idevslop" target="_blank" rel="noopener">
-        github.com/idevslop
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
-      </a>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div class="footer-brand">
-        <svg class="star" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.5 13.9 10.1 21.5 12 13.9 13.9 12 21.5 10.1 13.9 2.5 12 10.1 10.1Z"/>
-        </svg>
-        <span>© <span id="year">2026</span> idevslop</span>
+        <div class="crt" aria-hidden="true">
+          <div class="crt-noise"></div>
+          <div class="crt-scanbar"></div>
+          <div class="crt-glass"></div>
+        </div>
+        <div class="power" aria-hidden="true"></div>
       </div>
-      <p class="footer-note">Independent software</p>
-      <div class="footer-links">
-        <a href="https://github.com/idevslop" target="_blank" rel="noopener">GitHub</a>
-        <span aria-hidden="true">/</span>
-        <a href="/">Home</a>
+
+      <div class="bezel-foot">
+        <span>IDEVSLOP CRT-001</span>
+        <span class="bezel-led" aria-hidden="true"></span>
+        <span>NO CARRIER</span>
       </div>
     </div>
-  </footer>
+  </div>
 
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <filter id="crt-warp" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feImage href="/assets/img/crt-map.png" preserveAspectRatio="none" result="warp-map"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp-map" scale="72" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 </body>
 </html>

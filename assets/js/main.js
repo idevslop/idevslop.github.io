@@ -1,142 +1,415 @@
 /* ==========================================================================
-   idevslop — portfolio behaviour
+   IDEVSLOP/OS — terminal, boot sequence, and project archive
    Vanilla JS. No dependencies, no build step, no trackers.
    ========================================================================== */
 
 'use strict';
 
-const SITE = {
+const CONFIG = {
   user: 'idevslop',
-  profileRepo: 'idevslop',   // the profile README repo, not a project
-  pinned: [],                // e.g. ['seshat', 'the-yard'] — pinned first, in order
-  exclude: [],               // extra repo names to hide from the grid
-  cacheKey: 'idevslop:repos:v1',
-  cacheMs: 15 * 60 * 1000,   // revalidate live data after 15 minutes
+  profileRepo: 'idevslop',
+  exclude: [],
+  cacheKey: 'idevslop:os:repos:v1',
+  cacheMs: 15 * 60 * 1000,
+  github: 'https://github.com/idevslop',
+  featured: [
+    {
+      name: 'Seshat Archive',
+      slug: 'seshat-archive',
+      description: 'A native Rust/egui reader for exported Patreon channels. Every downloaded episode in one window.',
+      longDescription: 'Seshat Archive turns exported Patreon folders into a native desktop gallery. Point it at your archive and it indexes what is already on disk. Built in Rust with egui: no database, no cloud, no extra layers.',
+      language: 'Rust',
+      stars: null,
+      forks: null,
+      pushedAt: null,
+      topics: ['rust', 'egui', 'desktop', 'patreon'],
+      url: 'https://github.com/idevslop',
+      linkLabel: 'FOLLOW THE BUILD ↗',
+      badge: 'PRIVATE BUILD',
+      featured: true,
+      logoKind: 'star',
+    },
+  ],
+  shortcuts: [
+    {
+      name: 'GitHub / All Repos',
+      slug: 'github-all-repos',
+      description: 'Open the full repository index on github.com.',
+      language: 'GITHUB',
+      stars: null,
+      forks: null,
+      pushedAt: null,
+      topics: [],
+      url: 'https://github.com/idevslop?tab=repositories',
+      linkLabel: 'OPEN GITHUB ↗',
+      badge: 'SHORTCUT',
+      external: true,
+      logoKind: 'folder',
+    },
+  ],
 };
 
-const $ = (sel, scope = document) => scope.querySelector(sel);
-const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
-const root = document.documentElement;
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BANNER = [
+  '█████ ████  █████ █   █ █████ █     █████ ████ ',
+  '  █   █   █ █     █   █ █     █     █   █ █   █',
+  '  █   █   █ █     █   █ █     █     █   █ █   █',
+  '  █   █   █ ████  █   █ █████ █     █   █ ████ ',
+  '  █   █   █ █     █   █     █ █     █   █ █    ',
+  '  █   █   █ █      █ █      █ █     █   █ █    ',
+  '█████ ████  █████   █   █████ █████ █████ █    ',
+].join('\n');
 
-const esc = (value) =>
-  String(value).replace(/[&<>"']/g, (ch) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
-  ));
+const COMMANDS = [
+  'help', 'repos', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
+  'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
+];
 
-const ICON_STAR =
-  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9Z"/></svg>';
-const ICON_FORK =
-  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/></svg>';
-const ICON_ARROW =
-  '<svg class="repo-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const output = $('#output');
+const terminal = $('#terminal');
+const terminalInput = $('#terminal-input');
+const promptForm = $('#prompt-form');
+const input = $('#command');
+const bootHint = $('#boot-hint');
+const clock = $('#clock');
+const osMode = $('#os-mode');
+const desktop = $('#desktop');
+const desktopSync = $('#desktop-sync');
+const objectGrid = $('#object-grid');
+const objectEmpty = $('#object-empty');
+const desktopNote = $('#desktop-note');
+const taskMeta = $('#task-meta');
+const taskClose = $('#task-close');
+const objectWindow = $('#object-window');
+const windowScrim = $('#window-scrim');
+const windowClose = $('#window-close');
+const windowTitle = $('#window-title');
+const windowKicker = $('#window-kicker');
+const windowName = $('#window-name');
+const windowDesc = $('#window-desc');
+const windowLogo = $('#window-logo');
+const windowLang = $('#window-lang');
+const windowStars = $('#window-stars');
+const windowUpdated = $('#window-updated');
+const windowTopics = $('#window-topics');
+const windowLink = $('#window-link');
+const windowFoot = $('#window-foot');
+const fxToggle = $('#fx-toggle');
+const screen = $('#screen');
+
+const BASE_TITLE = 'IDEVSLOP/OS — archive terminal';
 const state = {
-  all: [],
+  booting: true,
+  booted: false,
+  bootToken: 0,
+  deepLinkOpened: false,
+  history: [],
+  historyIndex: 0,
+  loading: true,
   repos: [],
-  activeLang: 'all',
-  query: '',
-  loaded: false,
+  projects: [],
+  syncSource: 'boot',
+  syncAt: 0,
+  galleryOpen: false,
+  windowOpen: false,
+  selectedIndex: 0,
+  lastFocus: null,
+  fetchStarted: false,
+  fx: readFx(),
 };
 
 /* --------------------------------------------------------------------------
-   Theme
+   Helpers
    -------------------------------------------------------------------------- */
 
-function syncTheme() {
-  const isLight = root.dataset.theme === 'light';
-  const toggle = $('#theme-toggle');
-  if (toggle) {
-    toggle.setAttribute('aria-pressed', String(isLight));
-    toggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
-  }
-  const meta = $('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', isLight ? '#f4f3ef' : '#080808');
-}
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+));
 
-function initTheme() {
-  const toggle = $('#theme-toggle');
-  if (!toggle) return;
-
-  toggle.addEventListener('click', () => {
-    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem('idevslop-theme', next);
-    } catch (error) {
-      /* private mode — theme just won't persist */
-    }
-    syncTheme();
-  });
-
-  syncTheme();
-}
-
-/* --------------------------------------------------------------------------
-   Small helpers
-   -------------------------------------------------------------------------- */
-
-function plural(count, singular, pluralForm = `${singular}s`) {
-  return count === 1 ? singular : pluralForm;
-}
-
-function timeAgo(iso) {
-  if (!iso) return '—';
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return '—';
-
-  const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
-  if (seconds < 60) return 'just now';
-
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w ago`;
-
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-
-  return `${Math.floor(days / 365)}y ago`;
-}
+const pad2 = (value) => String(value).padStart(2, '0');
 
 function clockTime(timestamp) {
   const date = new Date(timestamp);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
+
+function timeAgo(iso) {
+  if (!iso) return 'PRIVATE';
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return 'UNKNOWN';
+
+  const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (seconds < 60) return 'JUST NOW';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}M AGO`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}H AGO`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}D AGO`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 5) return `${weeks}W AGO`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}MO AGO`;
+  return `${Math.floor(days / 365)}Y AGO`;
+}
+
+function sleep(ms) {
+  if (reducedMotion || ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function scrollOutput() {
+  output.scrollTop = output.scrollHeight;
+}
+
+function appendLine(html, className = '') {
+  const line = document.createElement('div');
+  line.className = `line${className ? ` ${className}` : ''}`;
+  line.innerHTML = html;
+  output.appendChild(line);
+  scrollOutput();
+  return line;
+}
+
+function appendEcho(command) {
+  const line = document.createElement('div');
+  line.className = 'line';
+  line.innerHTML = `<span class="dim">idevslop@archive:~$</span> ${escapeHtml(command)}`;
+  output.appendChild(line);
+  scrollOutput();
+}
+
+/* --------------------------------------------------------------------------
+   Theme / CRT toggle
+   -------------------------------------------------------------------------- */
+
+function readFx() {
+  try {
+    const stored = localStorage.getItem('idevslop:fx');
+    if (stored === 'off' || stored === 'on') return stored;
+  } catch (error) {
+    /* storage blocked */
+  }
+  return 'on';
+}
+
+function applyFx() {
+  const enabled = state.fx === 'on';
+  document.body.classList.toggle('no-fx', !enabled);
+  fxToggle.textContent = `FX: ${enabled ? 'ON' : 'OFF'}`;
+  fxToggle.setAttribute('aria-pressed', String(enabled));
+}
+
+function toggleFx(announce = false) {
+  state.fx = state.fx === 'on' ? 'off' : 'on';
+  try {
+    localStorage.setItem('idevslop:fx', state.fx);
+  } catch (error) {
+    /* storage blocked */
+  }
+  applyFx();
+  if (announce) appendLine(`<span class="dim">CRT OVERLAY:</span> ${state.fx.toUpperCase()}`);
+}
+
+/* --------------------------------------------------------------------------
+   Clock
+   -------------------------------------------------------------------------- */
+
+function tickClock() {
+  const now = new Date();
+  clock.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+  clock.title = now.toLocaleString();
+}
+
+/* --------------------------------------------------------------------------
+   ASCII logos
+   -------------------------------------------------------------------------- */
 
 function hashString(text) {
-  let hash = 0;
+  let hash = 2166136261;
   for (let i = 0; i < text.length; i += 1) {
-    hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  return Math.abs(hash);
+  return hash >>> 0;
 }
 
-function countUp(el, target) {
-  if (reduceMotion) {
-    el.textContent = String(target);
-    return;
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeSigil(seed, index) {
+  const random = mulberry32(hashString(`${seed}:${index}`));
+  const rows = [];
+
+  for (let y = 0; y < 5; y += 1) {
+    const left = [];
+    for (let x = 0; x < 3; x += 1) {
+      const filled = random() < 0.46;
+      const shade = random() < 0.3 ? '▓' : '█';
+      left.push(filled ? shade : ' ');
+    }
+    if (left.every((cell) => cell === ' ')) left[1] = random() < 0.5 ? '█' : '▓';
+    const columns = [left[0], left[1], left[2], left[1], left[0]];
+    rows.push(columns.map((cell) => (cell === ' ' ? '  ' : cell + cell)).join(''));  }
+
+  const lit = rows.join('').replace(/\s/g, '').length;
+  if (lit < 10) rows[2] = '██████████';
+  return rows;
+}
+
+const STAR_LOGO = [
+  '    ██    ',
+  '   ████   ',
+  ' ████████ ',
+  '   ████   ',
+  '    ██    ',
+];
+
+const FOLDER_LOGO = [
+  '  ███     ',
+  ' ███████  ',
+  ' █     █  ',
+  ' █     █  ',
+  ' ███████  ',
+];
+
+function makeLogo(project, index) {
+  const badge = project.external
+    ? '↗'
+    : ((project.language || '?').charAt(0).toUpperCase() || '?');
+  const serial = project.external ? 'GO' : pad2(index + 1);
+  const top = `┌───────[${badge}]┐`;
+  let rows;
+
+  if (project.logoKind === 'star') rows = STAR_LOGO;
+  else if (project.logoKind === 'folder') rows = FOLDER_LOGO;
+  else rows = makeSigil(project.slug || project.name, index);
+
+  return [
+    top,
+    ...rows.map((row) => `│${row}│`),
+    `└──────[${serial}]┘`,
+  ].join('\n');
+}
+
+/* --------------------------------------------------------------------------
+   Boot sequence
+   -------------------------------------------------------------------------- */
+
+function startBoot() {
+  state.booting = true;
+  state.booted = false;
+  const token = ++state.bootToken;
+
+  document.body.classList.add('is-booting');
+  terminalInput.hidden = true;
+  bootHint.hidden = false;
+  output.innerHTML = '';
+
+  bootHint.innerHTML = finePointer
+    ? '<span class="blink" aria-hidden="true">█</span> PRESS ANY KEY TO SKIP BOOT'
+    : '<span class="blink" aria-hidden="true">█</span> TAP TO SKIP BOOT';
+
+  runBoot(token);
+}
+
+async function runBoot(token) {
+  const lines = [
+    { html: '<span class="key">IDEVSLOP/OS BIOS</span> v1.0.4 <span class="dim">// 80x25 MONO</span>', delay: 150 },
+    { html: 'COPYRIGHT (C) 2026 IDEVSLOP. ALL RIGHTS RESERVED.', className: 'boot-line', delay: 90 },
+    { html: '<div class="boot-gap"></div>', delay: 60 },
+    { html: '<span class="key">CPU</span>    : HUMAN-CLASS 1 @ 3.20GHZ', className: 'boot-line', delay: 80 },
+    { html: '<span class="key">MEMORY</span> : 640K BASE / 640K EXTENDED <span class="dim">[ OK ]</span>', className: 'boot-line', delay: 80 },
+    { html: '<span class="key">VIDEO</span>  : CRT-1 / 80x25 / 60HZ <span class="dim">[ OK ]</span>', className: 'boot-line', delay: 80 },
+    { html: '<span class="key">DRIVES</span> : /DEV/ARCHIVE /DEV/NICHE', className: 'boot-line', delay: 90 },
+    { html: '<div class="boot-gap"></div>', delay: 60 },
+    { html: 'CHECKING INTEGRITY ......... <span class="dim">OK</span>', className: 'boot-line', delay: 130 },
+    { html: 'LOADING KERNEL ............. <span class="dim">OK</span>', className: 'boot-line', delay: 130 },
+    { html: 'MOUNTING /HOME ............. <span class="dim">OK</span>', className: 'boot-line', delay: 130 },
+    { html: 'LINKING ARCHIVE INDEX ...... <span class="dim">OK</span>', className: 'boot-line', delay: 130 },
+    { html: 'STARTING SHELL ............. <span class="dim">OK</span>', className: 'boot-line', delay: 170 },
+    { html: '<div class="boot-gap"></div>', delay: 70 },
+  ];
+
+  for (const line of lines) {
+    if (token !== state.bootToken) return;
+    appendLine(line.html, line.className);
+    await sleep(line.delay);
   }
 
-  const duration = 700;
-  const start = performance.now();
-  const from = 0;
+  if (token !== state.bootToken) return;
 
-  function frame(now) {
-    const progress = Math.min(1, (now - start) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    el.textContent = String(Math.round(from + (target - from) * eased));
-    if (progress < 1) requestAnimationFrame(frame);
+  const bar = appendLine(
+    '<span class="dim">[</span><span class="progress">                    </span><span class="dim">]</span> 0%',
+    'progress-line'
+  );
+
+  for (let step = 1; step <= 20; step += 1) {
+    if (token !== state.bootToken) return;
+    bar.innerHTML = `<span class="dim">[</span><span class="progress">${'█'.repeat(step)}${' '.repeat(20 - step)}</span><span class="dim">]</span> ${step * 5}%`;
+    scrollOutput();
+    await sleep(32);
   }
 
-  requestAnimationFrame(frame);
+  if (token !== state.bootToken) return;
+  await sleep(380);
+  if (token !== state.bootToken) return;
+  finishBoot();
+}
+
+function skipBoot() {
+  if (!state.booting) return;
+  state.bootToken += 1;
+  finishBoot();
+}
+
+function appendBannerBlock() {
+  const block = document.createElement('div');
+  block.className = 'banner-block';
+  block.innerHTML = `
+    <pre class="banner" aria-hidden="true">${BANNER}</pre>
+    <div class="banner-sub">INDEPENDENT SOFTWARE · EST. 2026</div>
+  `;
+  output.appendChild(block);
+  scrollOutput();
+}
+
+function appendWelcome() {
+  appendLine('<p class="welcome">Welcome back, operator. This is the personal terminal of <strong>idevslop</strong>.</p>');
+  appendLine('<p class="welcome">Type <button type="button" class="inline-cmd" data-cmd="help">help</button> for the command index, or <button type="button" class="inline-cmd" data-cmd="repos">repos</button> to open the project archive.</p>');
+}
+
+function finishBoot() {
+  state.booting = false;
+  state.booted = true;
+  document.body.classList.remove('is-booting');
+  bootHint.hidden = true;
+  terminalInput.hidden = false;
+  input.disabled = false;
+  output.innerHTML = '';
+  appendBannerBlock();
+  appendWelcome();
+  output.scrollTop = output.scrollHeight;
+
+  if (finePointer) {
+    setTimeout(() => input.focus({ preventScroll: true }), 50);
+  }
+
+  if (location.hash === '#repos' && !state.deepLinkOpened) {
+    state.deepLinkOpened = true;
+    setTimeout(() => openGallery(), 260);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -149,26 +422,25 @@ function slimRepo(repo) {
     html_url: repo.html_url,
     description: repo.description,
     language: repo.language,
-    stargazers_count: repo.stargazers_count,
-    forks_count: repo.forks_count,
+    stargazers_count: repo.stargazers_count || 0,
+    forks_count: repo.forks_count || 0,
     pushed_at: repo.pushed_at,
     topics: Array.isArray(repo.topics) ? repo.topics.slice(0, 6) : [],
     fork: Boolean(repo.fork),
     archived: Boolean(repo.archived),
-    homepage: repo.homepage || '',
   };
 }
 
 function readCache() {
   try {
-    const raw = localStorage.getItem(SITE.cacheKey);
+    const raw = localStorage.getItem(CONFIG.cacheKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.repos) || !parsed.repos.length) return null;
     return {
       repos: parsed.repos,
       at: parsed.at || 0,
-      stale: Date.now() - (parsed.at || 0) > SITE.cacheMs,
+      stale: Date.now() - (parsed.at || 0) > CONFIG.cacheMs,
     };
   } catch (error) {
     return null;
@@ -177,318 +449,116 @@ function readCache() {
 
 function writeCache(repos) {
   try {
-    localStorage.setItem(SITE.cacheKey, JSON.stringify({ at: Date.now(), repos: repos.map(slimRepo) }));
+    localStorage.setItem(CONFIG.cacheKey, JSON.stringify({ at: Date.now(), repos: repos.map(slimRepo) }));
   } catch (error) {
-    /* storage full or blocked — no big deal */
+    /* storage blocked */
   }
 }
 
 async function fetchRepos() {
-  const url = `https://api.github.com/users/${encodeURIComponent(SITE.user)}/repos?per_page=100&sort=pushed&direction=desc`;
+  const url = `https://api.github.com/users/${encodeURIComponent(CONFIG.user)}/repos?per_page=100&sort=pushed&direction=desc`;
   const response = await fetch(url, {
     headers: { Accept: 'application/vnd.github+json' },
     cache: 'no-store',
   });
-
-  if (!response.ok) {
-    throw new Error(`GitHub API responded ${response.status}`);
-  }
-
+  if (!response.ok) throw new Error(`GitHub API responded ${response.status}`);
   const data = await response.json();
   if (!Array.isArray(data)) throw new Error('Unexpected GitHub response');
   return data.map(slimRepo);
 }
 
 function isProject(repo) {
-  return !repo.fork && repo.name !== SITE.profileRepo && !SITE.exclude.includes(repo.name);
+  return !repo.fork
+    && repo.name !== CONFIG.profileRepo
+    && !CONFIG.exclude.includes(repo.name);
 }
 
-function sortRepos(repos) {
-  return [...repos].sort((a, b) => {
-    const aPinned = SITE.pinned.indexOf(a.name);
-    const bPinned = SITE.pinned.indexOf(b.name);
+function buildProjects(repos) {
+  const featured = CONFIG.featured.map((project) => ({ ...project, logoKind: project.logoKind || 'sigil' }));
+  const publicProjects = repos
+    .filter(isProject)
+    .map((repo) => ({
+      name: repo.name,
+      slug: repo.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: repo.description || 'No description in the repository metadata.',
+      longDescription: repo.description || 'No description in the repository metadata.',
+      language: repo.language || 'Other',
+      stars: repo.stargazers_count,
+      forks: repo.forks_count,
+      pushedAt: repo.pushed_at,
+      topics: repo.topics,
+      url: repo.html_url,
+      linkLabel: 'OPEN ON GITHUB ↗',
+      badge: repo.archived ? 'ARCHIVED' : 'PUBLIC REPO',
+      external: false,
+      logoKind: 'sigil',
+    }));
+  const shortcuts = CONFIG.shortcuts.map((project) => ({ ...project, logoKind: project.logoKind || 'folder' }));
 
-    if (aPinned !== -1 || bPinned !== -1) {
-      if (aPinned === -1) return 1;
-      if (bPinned === -1) return -1;
-      return aPinned - bPinned;
-    }
-
-    return new Date(b.pushed_at) - new Date(a.pushed_at);
+  const projects = [...featured, ...publicProjects, ...shortcuts];
+  projects.forEach((project, index) => {
+    project.index = index;
+    project.logo = makeLogo(project, index);
   });
+  return projects;
 }
 
-/* --------------------------------------------------------------------------
-   Stats
-   -------------------------------------------------------------------------- */
+function syncText() {
+  if (state.loading && !state.syncAt) return 'INDEXING…';
+  const time = state.syncAt ? clockTime(state.syncAt) : '--:--';
+  if (state.syncSource === 'offline') return `OFFLINE · ${time}`;
+  if (state.syncSource === 'cache') return `CACHED · ${time}`;
+  return `SYNCED · ${time}`;
+}
 
-function updateStats(all, at, source) {
-  const publicRepos = all.length;
-  const stars = all.reduce((sum, repo) => sum + (repo.stargazers_count || 0), 0);
-  const languages = [...new Set(all.map((repo) => repo.language).filter(Boolean))];
-  const latest = all.reduce((newest, repo) => (
-    !newest || new Date(repo.pushed_at) > new Date(newest) ? repo.pushed_at : newest
-  ), null);
+function updateSyncLabels() {
+  const label = syncText();
+  if (desktopSync) desktopSync.textContent = label;
 
-  const counts = new Map();
-  all.forEach((repo) => {
-    if (repo.language) counts.set(repo.language, (counts.get(repo.language) || 0) + 1);
-  });
-  const stack = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([name]) => name.toUpperCase())
-    .join(' · ');
-
-  const animate = !state.loaded;
-
-  const setNumber = (key, value) => {
-    const el = $(`[data-stat="${key}"]`);
-    if (!el) return;
-    if (animate) countUp(el, value);
-    else el.textContent = String(value);
-  };
-
-  setNumber('repos', publicRepos);
-  setNumber('stars', stars);
-  setNumber('languages', languages.length);
-
-  const ship = $('[data-stat="ship"]');
-  if (ship) ship.textContent = latest ? timeAgo(latest) : '—';
-
-  const stackEl = $('[data-stat="stack"]');
-  if (stackEl) stackEl.textContent = stack || '—';
-
-  const status = $('[data-stat="status"]');
-  if (status) {
-    status.textContent = source === 'offline'
-      ? `OFFLINE · ${clockTime(at)}`
-      : `${source === 'cache' ? 'CACHED' : 'SYNCED'} ${clockTime(at)}`;
+  const count = state.projects.length;
+  if (taskMeta) {
+    taskMeta.textContent = `${pad2(count)} ${count === 1 ? 'OBJECT' : 'OBJECTS'} · ${label}`;
   }
-}
 
-function updateSync(all, at, source) {
-  const el = $('#work-sync');
-  if (!el) return;
-
-  const projects = all.filter(isProject).length;
-  const label = `${projects} ${plural(projects, 'public project', 'public projects')}`;
-
-  if (source === 'offline') {
-    el.textContent = `OFFLINE · CACHED ${timeAgo(at)}`;
+  if (!desktopNote) return;
+  const publicCount = state.repos.filter(isProject).length;
+  if (state.loading && !state.syncAt) {
+    desktopNote.textContent = 'INDEXING GITHUB REPOSITORIES… ONE MOMENT.';
+  } else if (state.syncSource === 'offline') {
+    desktopNote.textContent = 'GITHUB UNREACHABLE. PRIVATE BUILDS AND CACHED OBJECTS ARE SHOWN.';
+  } else if (publicCount === 0) {
+    desktopNote.textContent = 'NO PUBLIC PROJECTS DETECTED. PRIVATE BUILDS AND SHORTCUTS ARE SHOWN.';
   } else {
-    el.textContent = `${source === 'cache' ? 'CACHED' : 'SYNCED'} ${clockTime(at)} · ${label}`;
+    desktopNote.textContent = `${pad2(publicCount)} PUBLIC ${publicCount === 1 ? 'REPOSITORY' : 'REPOSITORIES'} INDEXED. SELECT AN OBJECT TO INSPECT.`;
   }
 }
 
-/* --------------------------------------------------------------------------
-   Repo filtering + rendering
-   -------------------------------------------------------------------------- */
+function applyRepos(repos, at, source) {
+  state.repos = repos;
+  state.projects = buildProjects(repos);
+  state.syncAt = at;
+  state.syncSource = source;
+  state.loading = false;
 
-function buildFilters() {
-  const wrap = $('#lang-filters');
-  if (!wrap) return;
-
-  const counts = new Map();
-  state.repos.forEach((repo) => {
-    const lang = repo.language || 'Other';
-    counts.set(lang, (counts.get(lang) || 0) + 1);
-  });
-
-  const languages = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const visible = new Set(languages.map(([lang]) => lang));
-  if (state.activeLang !== 'all' && !visible.has(state.activeLang)) {
-    state.activeLang = 'all';
+  if (state.galleryOpen) {
+    renderGallery();
+    if (!state.windowOpen) focusSelected();
+  } else {
+    updateSyncLabels();
   }
-
-  const items = [['all', 'All', state.repos.length], ...languages.map(([lang, count]) => [lang, lang, count])];
-
-  wrap.innerHTML = items.map(([value, label, count]) => `
-    <button class="filter" type="button" data-lang="${esc(value)}"
-      aria-pressed="${value === state.activeLang}">
-      ${esc(label)}<span class="count">${count}</span>
-    </button>
-  `).join('');
 }
 
-function updateControls() {
-  const controls = $('#controls');
-  const results = $('#results-meta');
-  if (controls) controls.hidden = state.repos.length === 0;
-  if (results && state.repos.length === 0) results.textContent = '';
-}
+async function startFetch() {
+  if (state.fetchStarted) return;
+  state.fetchStarted = true;
 
-function renderGrid() {
-  const grid = $('#repo-grid');
-  const empty = $('#empty-state');
-  const noResults = $('#no-results');
-  const results = $('#results-meta');
-  if (!grid) return;
-
-  const query = state.query.trim().toLowerCase();
-  const filtered = state.repos.filter((repo) => {
-    const language = repo.language || 'Other';
-    if (state.activeLang !== 'all' && language !== state.activeLang) return false;
-    if (!query) return true;
-
-    const haystack = [repo.name, repo.description || '', ...(repo.topics || [])].join(' ').toLowerCase();
-    return haystack.includes(query);
-  });
-
-  const hasRepos = state.repos.length > 0;
-  const isFiltering = Boolean(query) || state.activeLang !== 'all';
-
-  grid.hidden = filtered.length === 0;
-  grid.setAttribute('aria-busy', 'false');
-  if (empty) empty.hidden = hasRepos;
-  if (noResults) noResults.hidden = !hasRepos || filtered.length > 0 || !isFiltering;
-
-  if (results) {
-    if (!hasRepos) {
-      results.textContent = '';
-    } else if (filtered.length === state.repos.length) {
-      results.textContent = `${state.repos.length} ${plural(state.repos.length, 'repository', 'repositories')}`;
-    } else {
-      results.textContent = `${filtered.length} of ${state.repos.length} repositories`;
-    }
-  }
-
-  if (!filtered.length) {
-    grid.innerHTML = '';
-    return;
-  }
-
-  const cards = filtered.map(repoCard);
-  if (!isFiltering && filtered.length > 0 && filtered.length < 3) {
-    cards.push(ghostCard(3 - filtered.length));
-  }
-  grid.innerHTML = cards.join('');
-}
-
-function ghostCard(span) {
-  return `
-    <a class="repo-ghost" href="https://github.com/idevslop?tab=repositories" target="_blank" rel="noopener"
-       style="grid-column: span ${span}">
-      <svg class="repo-ghost-star" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2.5 13.9 10.1 21.5 12 13.9 13.9 12 21.5 10.1 13.9 2.5 12 10.1 10.1Z" fill="currentColor"/>
-      </svg>
-      <span class="repo-ghost-kicker">MORE IN THE WORKSHOP</span>
-      <span class="repo-ghost-title">New builds land here as they ship.</span>
-      <span class="repo-ghost-link">
-        Follow on GitHub
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-    </a>
-  `;
-}
-
-function repoCard(repo, index) {
-  const language = repo.language || 'Other';
-  const dotOpacity = (0.35 + (hashString(language) % 55) / 100).toFixed(2);
-  const topics = (repo.topics || []).slice(0, 3)
-    .map((topic) => `<span class="topic">#${esc(topic)}</span>`)
-    .join('');
-  const updated = timeAgo(repo.pushed_at);
-  const updatedTitle = repo.pushed_at ? `Last push ${new Date(repo.pushed_at).toDateString()}` : '';
-
-  return `
-    <article class="repo-card" style="animation-delay:${Math.min(index, 9) * 35}ms">
-      <div class="repo-top">
-        <span class="repo-lang"><i style="--dot-opacity:${dotOpacity}"></i>${esc(language)}</span>
-        <span class="repo-index">${String(index + 1).padStart(3, '0')}</span>
-      </div>
-      <h3><a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(repo.name)}</a></h3>
-      <p class="repo-desc">${esc(repo.description || 'No description yet.')}</p>
-      ${topics ? `<div class="repo-topics">${topics}</div>` : ''}
-      <div class="repo-meta">
-        <span title="${repo.stargazers_count} stars">${ICON_STAR}${repo.stargazers_count}</span>
-        <span title="${repo.forks_count} forks">${ICON_FORK}${repo.forks_count}</span>
-        <span title="${esc(updatedTitle)}">${updated}</span>
-        ${ICON_ARROW}
-      </div>
-    </article>
-  `;
-}
-
-function applyRepos(all, at, source) {
-  state.all = all;
-  state.repos = sortRepos(all.filter(isProject));
-
-  updateStats(all, at, source);
-  updateSync(all, at, source);
-  buildFilters();
-  updateControls();
-
-  const grid = $('#repo-grid');
-  if (grid) grid.removeAttribute('aria-busy');
-
-  const error = $('#error-state');
-  if (error) error.hidden = true;
-
-  renderGrid();
-  state.loaded = true;
-}
-
-/* --------------------------------------------------------------------------
-   Loading / errors
-   -------------------------------------------------------------------------- */
-
-function showSkeletons() {
-  const grid = $('#repo-grid');
-  const empty = $('#empty-state');
-  const noResults = $('#no-results');
-  const error = $('#error-state');
-  const results = $('#results-meta');
-
-  if (!grid) return;
-
-  if (empty) empty.hidden = true;
-  if (noResults) noResults.hidden = true;
-  if (error) error.hidden = true;
-  if (results) results.textContent = '';
-
-  grid.hidden = false;
-  grid.setAttribute('aria-busy', 'true');
-  grid.innerHTML = `
-    <article class="repo-card skeleton" aria-hidden="true"><span class="sk sk-a"></span><span class="sk sk-b"></span><span class="sk sk-c"></span><span class="sk sk-d"></span></article>
-    <article class="repo-card skeleton" aria-hidden="true"><span class="sk sk-a"></span><span class="sk sk-b"></span><span class="sk sk-c"></span><span class="sk sk-d"></span></article>
-    <article class="repo-card skeleton" aria-hidden="true"><span class="sk sk-a"></span><span class="sk sk-b"></span><span class="sk sk-c"></span><span class="sk sk-d"></span></article>
-  `;
-
-  const controls = $('#controls');
-  if (controls) controls.hidden = true;
-}
-
-function showError() {
-  const grid = $('#repo-grid');
-  const empty = $('#empty-state');
-  const noResults = $('#no-results');
-  const error = $('#error-state');
-  const results = $('#results-meta');
-  const sync = $('#work-sync');
-  const status = $('[data-stat="status"]');
-
-  if (grid) {
-    grid.hidden = true;
-    grid.innerHTML = '';
-    grid.setAttribute('aria-busy', 'false');
-  }
-  if (empty) empty.hidden = true;
-  if (noResults) noResults.hidden = true;
-  if (error) error.hidden = false;
-  if (results) results.textContent = '';
-  if (sync) sync.textContent = 'OFFLINE · GITHUB UNREACHABLE';
-  if (status) status.textContent = 'OFFLINE';
-}
-
-async function load({ force = false } = {}) {
   const cached = readCache();
-
   if (cached) {
-    applyRepos(cached.repos, cached.at, force ? 'live' : 'cache');
-    if (!cached.stale && !force) return;
+    applyRepos(cached.repos, cached.at, 'cache');
+    if (!cached.stale) return;
   } else {
-    showSkeletons();
+    state.loading = true;
+    updateSyncLabels();
   }
 
   try {
@@ -497,140 +567,459 @@ async function load({ force = false } = {}) {
     applyRepos(repos, Date.now(), 'live');
   } catch (error) {
     if (cached) {
-      updateStats(cached.repos, cached.at, 'offline');
-      updateSync(cached.repos, cached.at, 'offline');
-      renderGrid();
+      state.syncSource = 'offline';
+      state.syncAt = cached.at;
+      updateSyncLabels();
+      if (state.galleryOpen) renderGallery();
     } else {
-      showError();
+      applyRepos([], Date.now(), 'offline');
     }
   }
 }
 
 /* --------------------------------------------------------------------------
-   Controls
+   Gallery
    -------------------------------------------------------------------------- */
 
-function initControls() {
-  const search = $('#repo-search');
-  const filters = $('#lang-filters');
-  const clear = $('#clear-filters');
-  const retry = $('#retry');
+function renderGallery() {
+  if (!objectGrid) return;
 
-  if (search) {
-    search.addEventListener('input', () => {
-      state.query = search.value;
-      renderGrid();
-    });
+  const projects = state.projects;
+  const grid = objectGrid;
+  grid.innerHTML = '';
 
-    search.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        search.value = '';
-        state.query = '';
-        renderGrid();
-        search.blur();
-      }
-    });
-
-    document.addEventListener('keydown', (event) => {
-      const target = event.target;
-      const typing = target instanceof HTMLElement && (
-        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
-      );
-      if (event.key === '/' && !typing) {
-        event.preventDefault();
-        search.focus();
-      }
-    });
-  }
-
-  if (filters) {
-    filters.addEventListener('click', (event) => {
-      const button = event.target.closest('.filter');
-      if (!button) return;
-      state.activeLang = button.dataset.lang || 'all';
-      $$('.filter', filters).forEach((chip) => {
-        chip.setAttribute('aria-pressed', String(chip === button));
-      });
-      renderGrid();
-    });
-  }
-
-  if (clear) {
-    clear.addEventListener('click', () => {
-      state.query = '';
-      state.activeLang = 'all';
-      if (search) search.value = '';
-      buildFilters();
-      renderGrid();
-      if (search) search.focus();
-    });
-  }
-
-  if (retry) {
-    retry.addEventListener('click', () => {
-      load({ force: true });
-    });
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Lightbox, reveal, chrome
-   -------------------------------------------------------------------------- */
-
-function initLightbox() {
-  const dialog = $('#lightbox');
-  const open = $('#shot-open');
-  const close = $('#shot-close');
-
-  if (!dialog || !open || typeof dialog.showModal !== 'function') return;
-
-  open.addEventListener('click', () => dialog.showModal());
-  if (close) close.addEventListener('click', () => dialog.close());
-
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-}
-
-function initReveal() {
-  root.classList.add('js');
-  const elements = $$('.reveal');
-
-  if (!('IntersectionObserver' in window) || reduceMotion) {
-    elements.forEach((el) => el.classList.add('is-in'));
+  if (!projects.length) {
+    grid.hidden = true;
+    if (objectEmpty) objectEmpty.hidden = false;
+    updateSyncLabels();
     return;
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-in');
-      observer.unobserve(entry.target);
-    });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  grid.hidden = false;
+  if (objectEmpty) objectEmpty.hidden = true;
 
-  elements.forEach((el) => observer.observe(el));
+  const fragment = document.createDocumentFragment();
+  projects.forEach((project, index) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'object';
+    card.dataset.index = String(index);
+    card.setAttribute(
+      'aria-label',
+      [
+        project.name,
+        project.description,
+        project.language,
+        project.stars == null
+          ? (project.external ? 'external shortcut' : 'private build')
+          : `${project.stars} stars`,
+        project.pushedAt ? timeAgo(project.pushedAt) : '',
+      ].filter(Boolean).join('. ')
+    );
+
+    card.innerHTML = `
+      <span class="object-screen">
+        <span class="object-logo" aria-hidden="true">${escapeHtml(project.logo)}</span>
+      </span>
+      <span class="object-name">${escapeHtml(project.name)}</span>
+      <span class="object-desc">${escapeHtml(project.description)}</span>
+      <span class="object-foot">
+        <span class="object-lang">${escapeHtml(project.language)}</span>
+        <span class="object-badge">${escapeHtml(project.badge)}</span>
+        ${project.stars == null ? '' : `<span class="object-stat">★ ${project.stars}</span>`}
+        <span class="object-updated">${project.external ? 'OPEN ↗' : project.pushedAt ? escapeHtml(timeAgo(project.pushedAt)) : project.featured ? 'IN DEV' : 'PRIVATE'}</span>
+      </span>
+    `;
+
+    fragment.appendChild(card);
+  });
+
+  grid.appendChild(fragment);
+  updateSyncLabels();
+
+  const selected = Math.min(state.selectedIndex, projects.length - 1);
+  state.selectedIndex = Math.max(0, selected);
 }
 
-function initChrome() {
-  const year = $('#year');
-  if (year) year.textContent = String(new Date().getFullYear());
+function focusSelected() {
+  if (!state.galleryOpen || state.windowOpen) return;
+  const card = objectGrid.querySelector(`.object[data-index="${state.selectedIndex}"]`);
+  if (card) card.focus({ preventScroll: false });
+}
 
-  const header = $('.site-header');
-  if (header) {
-    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+function openGallery() {
+  if (state.galleryOpen) return;
+
+  state.galleryOpen = true;
+  state.lastFocus = document.activeElement;
+  terminal.hidden = true;
+  desktop.hidden = false;
+  osMode.textContent = 'ARCHIVE.EXE';
+  document.title = 'ARCHIVE.EXE — IDEVSLOP/OS';
+  try {
+    history.replaceState(null, '', '#repos');
+  } catch (error) {
+    /* file:// or blocked history */
+  }
+
+  renderGallery();
+  state.selectedIndex = Math.min(state.selectedIndex, state.projects.length - 1);
+  requestAnimationFrame(() => focusSelected());
+}
+
+function closeGallery() {
+  if (!state.galleryOpen) return;
+  if (state.windowOpen) closeWindow();
+
+  state.galleryOpen = false;
+  desktop.hidden = true;
+  terminal.hidden = false;
+  osMode.textContent = 'ARCHIVE TERMINAL';
+  document.title = BASE_TITLE;
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (error) {
+    /* blocked history */
+  }
+
+  appendLine('<span class="dim">[ARCHIVE.EXE] terminated.</span>');
+  if (finePointer && !state.booting) input.focus({ preventScroll: true });
+}
+
+function openWindow(index) {
+  const project = state.projects[index];
+  if (!project) return;
+
+  state.selectedIndex = index;
+  state.lastFocus = document.activeElement;
+  state.windowOpen = true;
+
+  windowTitle.textContent = `${project.name.toUpperCase()}.EXE`;
+  windowKicker.textContent = project.featured ? 'PRIVATE BUILD / OBJECT' : 'REPOSITORY / OBJECT';
+  windowName.textContent = project.name;
+  windowDesc.textContent = project.longDescription || project.description;
+  windowLogo.textContent = project.logo;
+  windowLang.textContent = project.language;
+  windowStars.textContent = project.stars == null ? '—' : `${project.stars} ★`;
+  windowUpdated.textContent = project.pushedAt
+    ? `${timeAgo(project.pushedAt)} (${new Date(project.pushedAt).toLocaleDateString()})`
+    : 'PRIVATE BUILD';
+  windowTopics.textContent = project.topics.length
+    ? project.topics.map((topic) => `#${topic}`).join(' ')
+    : '—';
+  windowLink.href = project.url;
+  windowLink.textContent = project.linkLabel || 'OPEN ON GITHUB ↗';
+  windowLink.hidden = !project.url;
+  windowFoot.textContent = project.featured
+    ? 'PRIVATE BUILD · FOLLOW THE BUILD ON GITHUB'
+    : 'ESC TO CLOSE';
+
+  windowScrim.hidden = false;
+  objectWindow.hidden = false;
+  document.title = `${project.name}.EXE — IDEVSLOP/OS`;
+  windowClose.focus({ preventScroll: true });
+}
+
+function closeWindow() {
+  if (!state.windowOpen) return;
+
+  state.windowOpen = false;
+  objectWindow.hidden = true;
+  windowScrim.hidden = true;
+  document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
+
+  if (state.lastFocus && document.contains(state.lastFocus) && state.lastFocus.offsetParent !== null) {
+    state.lastFocus.focus({ preventScroll: true });
+  } else if (state.galleryOpen) {
+    focusSelected();
   }
 }
 
 /* --------------------------------------------------------------------------
-   Boot
+   Commands
    -------------------------------------------------------------------------- */
 
-initTheme();
-initChrome();
-initReveal();
-initControls();
-initLightbox();
-load();
+function printHelp() {
+  const rows = [
+    ['help', 'show this command index'],
+    ['repos', 'open the project archive'],
+    ['about', 'read the operator profile'],
+    ['whoami', 'print the current user'],
+    ['github', 'open github.com/idevslop'],
+    ['date', 'print system time'],
+    ['ls', 'list the archive root'],
+    ['clear', 'clear the terminal'],
+    ['reboot', 'replay the boot sequence'],
+    ['fx', 'toggle CRT overlay effects'],
+  ];
+
+  appendLine('<span class="dim">IDEVSLOP/OS // COMMAND INDEX</span>');
+  appendLine('<div class="help-rule">──────────────────────────────────────────</div>');
+  appendLine(`<dl class="help-list">${rows.map(([command, description]) => (
+    `<dt><button type="button" class="inline-cmd" data-cmd="${command}">${command}</button></dt><dd>${description}</dd>`
+  )).join('')}</dl>`);
+  appendLine('<span class="dim">TYPE A COMMAND OR CLICK ONE. ARROWS RECALL HISTORY.</span>');
+}
+
+function printAbout() {
+  appendLine('<div class="about-block"><p><strong>IDEVSLOP</strong> — independent software for niche interests.</p><p>One person. Native tools. No unnecessary layers.</p><p>I build the tools I want to use, then share them in case they are useful to you too.</p><p><span class="dim">TYPE</span> <button type="button" class="inline-cmd" data-cmd="repos">repos</button> <span class="dim">TO OPEN THE ARCHIVE.</span></p></div>');
+}
+
+function printReadme() {
+  appendLine(`<div class="about-block"><p><strong>README.TXT</strong></p><p>IDEVSLOP/OS is the personal terminal of idevslop.</p><p>Public repositories are indexed live from GitHub. Private builds are marked. Nothing here is tracked.</p><p><a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">${CONFIG.github}</a></p></div>`);
+}
+
+function execute(raw, options = {}) {
+  const command = raw.trim();
+  if (!command) return;
+
+  if (options.echo !== false) appendEcho(command);
+  if (state.history[state.history.length - 1] !== command) state.history.push(command);
+  state.historyIndex = state.history.length;
+
+  const [name, ...args] = command.split(/\s+/);
+  const verb = name.toLowerCase();
+
+  switch (verb) {
+    case 'help':
+      printHelp();
+      break;
+
+    case 'repos':
+      openGallery();
+      break;
+
+    case 'about':
+      printAbout();
+      break;
+
+    case 'whoami':
+      appendLine('idevslop');
+      break;
+
+    case 'github':
+      appendLine(`OPENING <a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">${CONFIG.github}</a> …`);
+      window.open(CONFIG.github, '_blank', 'noopener');
+      break;
+
+    case 'contact':
+      appendLine(`GITHUB <a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">${CONFIG.github}</a>`);
+      break;
+
+    case 'date':
+      appendLine(escapeHtml(new Date().toString()));
+      break;
+
+    case 'ls':
+      appendLine('<span class="dim">ARCHIVE/</span>&nbsp;&nbsp;&nbsp;<span class="dim">PROJECTS/</span>&nbsp;&nbsp;&nbsp;README.TXT&nbsp;&nbsp;&nbsp;.SECRETS');
+      break;
+
+    case 'cat':
+      if ((args[0] || '').toLowerCase() === 'readme.txt') printReadme();
+      else appendLine(`cat: ${escapeHtml(args[0] || '')}: NO SUCH FILE`);
+      break;
+
+    case 'clear':
+      output.innerHTML = '';
+      break;
+
+    case 'reboot':
+      startBoot();
+      break;
+
+    case 'banner':
+      appendBannerBlock();
+      break;
+
+    case 'fx':
+      toggleFx(true);
+      break;
+
+    case 'sudo':
+      appendLine('idevslop is not in the sudoers file. This incident will be reported.');
+      break;
+
+    case 'exit':
+      appendLine('There is no exit. Only the archive.');
+      break;
+
+    default:
+      appendLine(`command not found: ${escapeHtml(verb)}. Type <button type="button" class="inline-cmd" data-cmd="help">help</button>.`);
+  }
+
+  scrollOutput();
+}
+
+/* --------------------------------------------------------------------------
+   Events
+   -------------------------------------------------------------------------- */
+
+function initEvents() {
+  fxToggle.addEventListener('click', () => toggleFx(false));
+
+  window.addEventListener('keydown', (event) => {
+    if (state.booting) {
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return;
+      skipBoot();
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      if (state.windowOpen) {
+        closeWindow();
+        return;
+      }
+      if (state.galleryOpen) {
+        closeGallery();
+        return;
+      }
+      if (document.activeElement === input && input.value) {
+        input.value = '';
+        event.preventDefault();
+      }
+    }
+  });
+
+  screen.addEventListener('pointerdown', () => {
+    if (state.booting) skipBoot();
+  });
+
+  screen.addEventListener('click', (event) => {
+    if (!finePointer || state.booting || state.galleryOpen) return;
+    if (event.target.closest('a, button, input, textarea, select')) return;
+    if (window.getSelection().toString()) return;
+    input.focus({ preventScroll: true });
+  });
+
+  output.addEventListener('click', (event) => {
+    const command = event.target.closest('[data-cmd]');
+    if (!command) return;
+    execute(command.dataset.cmd || '');
+    if (!state.galleryOpen && !state.booting && finePointer) {
+      input.focus({ preventScroll: true });
+    }
+  });
+
+  promptForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = input.value;
+    input.value = '';
+    execute(value);
+    if (!state.galleryOpen && !state.booting) {
+      input.focus({ preventScroll: true });
+    }
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') {
+      if (!state.history.length) return;
+      event.preventDefault();
+      state.historyIndex = Math.max(0, state.historyIndex - 1);
+      input.value = state.history[state.historyIndex] || '';
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      if (!state.history.length) return;
+      event.preventDefault();
+      state.historyIndex = Math.min(state.history.length, state.historyIndex + 1);
+      input.value = state.history[state.historyIndex] || '';
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!value || value.includes(' ')) return;
+      const matches = COMMANDS.filter((command) => command.startsWith(value));
+      if (matches.length === 1) {
+        input.value = `${matches[0]} `;
+      } else if (matches.length > 1) {
+        appendLine(`<span class="dim">${matches.join('  ')}</span>`);
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+      event.preventDefault();
+      output.innerHTML = '';
+    }
+  });
+
+  taskClose.addEventListener('click', closeGallery);
+
+  objectGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('.object');
+    if (!card) return;
+    const index = Number(card.dataset.index);
+    const project = state.projects[index];
+    if (!project) return;
+    if (project.external) {
+      window.open(project.url, '_blank', 'noopener');
+      return;
+    }
+    openWindow(index);
+  });
+
+  objectGrid.addEventListener('focusin', (event) => {
+    const card = event.target.closest('.object');
+    if (card) state.selectedIndex = Number(card.dataset.index);
+  });
+
+  objectGrid.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const cards = $$('.object', objectGrid);
+    const current = document.activeElement.closest('.object');
+    if (!current || !cards.length) return;
+    event.preventDefault();
+
+    const index = cards.indexOf(current);
+    const columnCount = Math.max(1, getComputedStyle(objectGrid).gridTemplateColumns.split(' ').filter(Boolean).length);
+    let next = index;
+
+    if (event.key === 'ArrowLeft') next = Math.max(0, index - 1);
+    if (event.key === 'ArrowRight') next = Math.min(cards.length - 1, index + 1);
+    if (event.key === 'ArrowUp') next = Math.max(0, index - columnCount);
+    if (event.key === 'ArrowDown') next = Math.min(cards.length - 1, index + columnCount);
+
+    if (cards[next]) cards[next].focus();
+  });
+
+  windowClose.addEventListener('click', closeWindow);
+  windowScrim.addEventListener('click', closeWindow);
+
+  objectWindow.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const focusable = [windowClose, windowLink].filter((element) => (
+      element && !element.hidden && element.getClientRects().length
+    ));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Init
+   -------------------------------------------------------------------------- */
+
+function init() {
+  applyFx();
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  state.projects = buildProjects([]);
+  renderGallery();
+  initEvents();
+  startBoot();
+  startFetch();
+}
+
+init();

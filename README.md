@@ -1,80 +1,79 @@
-# idevslop.github.io
+# IDEVSLOP/OS
 
-The portfolio for [idevslop](https://github.com/idevslop) — a single static page hosted on GitHub Pages.
+The portfolio for [idevslop](https://github.com/idevslop), presented as a CRT terminal.
 
-No framework, no build step, no trackers. The repository grid is pulled live from the GitHub REST API, with a local cache so the page stays fast and survives rate limits.
+A fake OS boots, prints the username in block ASCII, and drops into a shell. From there, `help` lists the commands and `repos` opens the project archive: a desktop-style object browser fed by live GitHub data, with a unique ASCII sigil for each project.
+
+Single static page. No framework, no build step, no trackers.
+
+## What it does
+
+- **Boot sequence** — BIOS check, memory test, kernel load, and a progress bar. Any key or tap skips it.
+- **Terminal shell** — command history, tab completion, clickable commands, and inline links. Supports `help`, `repos`, `about`, `whoami`, `github`, `date`, `ls`, `cat readme.txt`, `clear`, `reboot`, `banner`, `fx`, and a couple of hidden jokes.
+- **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window.
+- **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
+- **Unique ASCII logos** — the featured build gets a star sigil; every public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
+- **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp generated from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
+- **Responsive** — the same monitor layout at phone size, with the archive stacking into single-column object cards.
+
+The page is deliberately self-contained: the only network request is the GitHub API call.
 
 ## Preview locally
 
-Any static file server works. From this folder:
+From this folder:
 
 ```sh
 python -m http.server 8000
-# then open http://localhost:8000
+# open http://localhost:8000
 ```
 
-A server is required (rather than opening `index.html` directly) for the GitHub API request to run normally.
+A server is required so the API request and the CRT textures load normally. Add `#repos` to the URL to deep-link straight into the project archive after boot.
 
-## Publish on GitHub Pages
+## Publish
 
-1. Create a **public** repository named exactly `idevslop.github.io` under the `idevslop` account.
-2. Push this folder to the `main` branch.
-3. On GitHub, open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
-4. The site goes live at <https://idevslop.github.io> within a minute or two.
+The repository is currently private. GitHub Pages from a private repository requires a paid plan, so the site is offline until the repo is made public again.
 
-```sh
-git init -b main
-git add .
-git commit -m "Portfolio site"
-git remote add origin https://github.com/idevslop/idevslop.github.io.git
-git push -u origin main
-```
+1. Make the repository public.
+2. Open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
+3. The site publishes at <https://idevslop.github.io>.
 
-The `.nojekyll` file tells Pages to serve the files as-is, without Jekyll processing.
+The `.nojekyll` file tells Pages to serve files as-is.
 
-## How the repo grid works
+## Customize
 
-`assets/js/main.js` fetches `https://api.github.com/users/idevslop/repos`, hides forks and the profile-README repo (`idevslop/idevslop`), then renders the rest.
-
-- Descriptions, languages, stars, forks, topics, and push dates come straight from GitHub. Edit them in each repository's **About** panel.
-- Results are cached in `localStorage` for 15 minutes; after that the page revalidates in the background.
-- Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP. The cache keeps normal browsing well under that.
-- The portfolio repo itself will show up as a card once it is pushed. Give it a description and topics so it looks intentional.
-
-### Pin or hide repositories
-
-At the top of `assets/js/main.js`:
+Most content lives in `assets/js/main.js`:
 
 ```js
-const SITE = {
+const CONFIG = {
   user: 'idevslop',
-  profileRepo: 'idevslop',
-  pinned: [],      // e.g. ['seshat', 'the-yard'] — pinned first, in order
-  exclude: [],     // repo names to hide
-  cacheKey: 'idevslop:repos:v1',
-  cacheMs: 15 * 60 * 1000,
+  profileRepo: 'idevslop',   // excluded from the archive
+  exclude: [],               // extra repo names to hide
+  github: 'https://github.com/idevslop',
+  featured: [ ... ],         // pinned/private builds shown first
+  shortcuts: [ ... ],        // desktop shortcuts such as the GitHub index
 };
 ```
 
-## Editing the site
+- **Projects** — public repos appear automatically. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Pinned/private work goes in `featured`; external shortcuts go in `shortcuts`.
+- **Boot log** — edit the `lines` array inside `runBoot()`.
+- **Commands** — add cases to `execute()` and rows to `printHelp()`.
+- **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons.
+- **Colors and type** — CSS custom properties at the top of `assets/css/style.css`. The display font is VT323; ASCII art and UI chrome use the local monospace stack.
+- **CRT warp** — change `scale` on the `feDisplacementMap` in `index.html` (and `404.html`), or regenerate `assets/img/crt-map.png` with a different strength.
+- **404** — `404.html` is a static terminal version of the same monitor.
 
-- **Featured build** — the Seshat Archive section lives in `index.html` (`.featured`). Its screenshot is `assets/img/seshat-home.png`.
-- **Copy** — everything else is plain HTML in `index.html`.
-- **Colors and type** — CSS custom properties at the top of `assets/css/style.css`, with a light-theme override.
-- **Theme** — follows the visitor's system preference and remembers a manual toggle choice.
-- **404** — `404.html` is served automatically by GitHub Pages for missing paths.
-
-## Structure
+## Files
 
 ```
 .
-├── index.html
-├── 404.html
+├── index.html              terminal, boot output, archive markup
+├── 404.html                signal-lost page
 ├── assets
 │   ├── css/style.css
 │   ├── js/main.js
-│   ├── img/seshat-home.png
-│   └── favicon.svg
+│   ├── fonts/vt323.woff2   VT323 (SIL Open Font License, OFL.txt alongside)
+│   ├── img/crt-map.png     barrel-distortion map for the CRT filter
+│   └── img/noise.png       grain texture
 ├── robots.txt
 ├── sitemap.xml
 ├── .nojekyll
@@ -83,5 +82,7 @@ const SITE = {
 
 ## Notes
 
-- Update `sitemap.xml` and the absolute URLs in `index.html` if the site moves to a custom domain.
-- The screenshot is a captured frame of Seshat Archive; replace it when the UI changes.
+- Repository data is cached in `localStorage` for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit).
+- Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the cache keeps normal browsing well under that.
+- The CRT warp is a static SVG displacement map, so the text stays sharp and the effect costs nothing per frame. `FX` disables it along with the overlay.
+- VT323 is licensed under the SIL Open Font License; see `assets/fonts/OFL.txt`.
