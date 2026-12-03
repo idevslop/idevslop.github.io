@@ -54,7 +54,7 @@ const BANNER = [
 ].join('\n');
 
 const COMMANDS = [
-  'help', 'repos', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
+  'help', 'repos', 'seshat', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
   'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
 ];
 
@@ -922,6 +922,7 @@ function printHelp() {
   const rows = [
     ['help', 'show this command index'],
     ['repos', 'open the project archive'],
+    ['seshat', 'advertise the Seshat Archive app'],
     ['about', 'read the operator profile'],
     ['whoami', 'print the current user'],
     ['github', 'open github.com/idevslop'],
@@ -938,6 +939,33 @@ function printHelp() {
     `<dt><button type="button" class="inline-cmd" data-cmd="${command}">${command}</button></dt><dd>${description}</dd>`
   )).join('')}</dl>`);
   appendLine('<span class="dim">TYPE A COMMAND OR CLICK ONE. ARROWS RECALL HISTORY.</span>');
+}
+
+function printSeshat() {
+  const repo = 'https://github.com/idevslop/seshat-archive';
+  const line = appendLine(`
+    <div class="terminal-ad">
+      <p class="ad-eyebrow">IDEVSLOP APP / 001 · PUBLIC REPOSITORY</p>
+      <h2>SESHAT ARCHIVE</h2>
+      <p>Download, archive, convert, and play Patreon posts in a native Windows app. Rust + egui, local-first, with embedded mpv playback.</p>
+      <p>Every channel folder becomes a searchable library — and new creators or posts can be downloaded into it.</p>
+      <p class="ad-links">
+        <a href="${repo}" target="_blank" rel="noopener">OPEN THE REPO ↗</a>
+        <a href="${repo}/releases/latest" target="_blank" rel="noopener">LATEST RELEASE ↗</a>
+      </p>
+      <figure class="ad-figure">
+        <figcaption><span>SESHAT ARCHIVE / SHOWCASE</span><span>CLICK TO OPEN REPO ↗</span></figcaption>
+        <a href="${repo}" target="_blank" rel="noopener">
+          <img src="assets/img/seshat-showcase.jpg" alt="Seshat Archive welcome, library, appearance, and player screens" width="1600" height="1000" loading="lazy">
+        </a>
+      </figure>
+    </div>
+  `);
+
+  const top = line.getBoundingClientRect().top - output.getBoundingClientRect().top + output.scrollTop;
+  requestAnimationFrame(() => {
+    output.scrollTop = Math.max(0, top - 8);
+  });
 }
 
 function printAbout() {
@@ -966,6 +994,10 @@ function execute(raw, options = {}) {
 
     case 'repos':
       openGallery();
+      break;
+
+    case 'seshat':
+      printSeshat();
       break;
 
     case 'about':

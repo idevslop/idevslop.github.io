@@ -494,6 +494,93 @@ body.no-fx .screen-content {
   color: var(--ink);
 }
 
+/* Seshat command advertisement -------------------------------------------- */
+
+.terminal-ad {
+  max-width: 800px;
+  margin: 6px 0;
+}
+
+.terminal-ad .ad-eyebrow {
+  margin: 0 0 6px;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.terminal-ad h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-shadow: var(--glow-strong);
+}
+
+.terminal-ad p {
+  max-width: 72ch;
+  margin: 0 0 8px;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.terminal-ad .ad-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 12px 0 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.terminal-ad .ad-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.terminal-ad .ad-links a:hover {
+  background: var(--ink);
+  color: #000;
+  text-decoration: none;
+}
+
+.terminal-ad .ad-figure {
+  margin: 14px 0 0;
+  border: 1px solid var(--line-soft);
+  background: #000;
+}
+
+.terminal-ad .ad-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.terminal-ad .ad-figure a {
+  display: block;
+}
+
+.terminal-ad .ad-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .noscript-panel {
   max-width: 54ch;
   margin: 40px auto;
@@ -1325,6 +1412,18 @@ body.no-fx .power {
 
   .hide-mobile {
     display: none;
+  }
+
+  .terminal-ad {
+    max-width: none;
+  }
+
+  .terminal-ad h2 {
+    font-size: 30px;
+  }
+
+  .terminal-ad p {
+    font-size: 14px;
   }
 
   .desktop-menus {

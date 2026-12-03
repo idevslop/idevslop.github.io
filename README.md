@@ -9,12 +9,12 @@ Single static page. No framework, no build step, no trackers.
 ## What it does
 
 - **Boot sequence** — BIOS check, memory test, kernel load, and a progress bar. Any key or tap skips it.
-- **Terminal shell** — command history, tab completion, clickable commands, and inline links. Supports `help`, `repos`, `about`, `whoami`, `github`, `date`, `ls`, `cat readme.txt`, `clear`, `reboot`, `banner`, `fx`, and a couple of hidden jokes.
+- **Terminal shell** — command history, tab completion, clickable commands, and inline links. Supports `help`, `repos`, `seshat`, `about`, `whoami`, `github`, `date`, `ls`, `cat readme.txt`, `clear`, `reboot`, `banner`, `fx`, and a couple of hidden jokes.
 - **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window.
 - **Release downloads** — every public repo inspector resolves the latest GitHub release. If it has assets, the download button points straight at the newest asset (preferring one matching the visitor’s OS); otherwise it opens the release page. Repos without releases show a clear `NO RELEASES` state.
-- **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player).
+- **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player). The `seshat` command prints the same showcase into the terminal with a short pitch and repo/release links.
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
-- **Unique ASCII logos** — the featured build gets a star sigil; every public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
+- **Unique ASCII logos** — Seshat gets a star sigil; every other public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
 - **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp generated from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
 - **Responsive** — the same monitor layout at phone size, with the archive stacking into single-column object cards.
 
