@@ -31,13 +31,9 @@ A server is required so the API request and the CRT textures load normally. Add 
 
 ## Publish
 
-The repository is currently private. GitHub Pages from a private repository requires a paid plan, so the site is offline until the repo is made public again.
+Published at <https://idevslop.github.io> via GitHub Pages, deploying from `main` / root on every push.
 
-1. Make the repository public.
-2. Open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`.
-3. The site publishes at <https://idevslop.github.io>.
-
-The `.nojekyll` file tells Pages to serve files as-is.
+To change the deployment source, open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`. The `.nojekyll` file tells Pages to serve files as-is.
 
 ## Customize
 
