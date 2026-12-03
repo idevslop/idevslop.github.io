@@ -35,6 +35,23 @@ Published at <https://idevslop.github.io> via GitHub Pages, deploying from `main
 
 To change the deployment source, open **Settings → Pages** and set **Source** to *Deploy from a branch*, branch `main`, folder `/ (root)`. The `.nojekyll` file tells Pages to serve files as-is.
 
+## Branding icons
+
+The archive’s ASCII icons are exported automatically into `branding/icons/` by the [`Export branding icons`](.github/workflows/export-branding-icons.yml) workflow. It runs hourly and on demand, so a newly created public repository gets its branding assets on the next run. This is a build artifact only — there is no download control on the website.
+
+- `icons/symbols/<slug>.png` — the bare ASCII glyph, including the featured/private build.
+- `icons/tiles/<slug>.png` — the framed archive tile with language badge and object number.
+- All PNGs are 1440 × 1440, white on transparent.
+- Shortcuts are excluded; the profile README repo is excluded by the archive rules.
+
+The renderer is `scripts/export_branding_icons.py`. It uses the bundled Cascadia Mono font (`scripts/fonts/`, SIL OFL). Run it locally with Pillow installed:
+
+```sh
+python scripts/export_branding_icons.py
+```
+
+If you change `makeSigil()` or the featured build in `assets/js/main.js`, mirror the change in the exporter so the branding files stay in sync.
+
 ## Customize
 
 Most content lives in `assets/js/main.js`:
@@ -53,7 +70,7 @@ const CONFIG = {
 - **Projects** — public repos appear automatically. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Pinned/private work goes in `featured`; external shortcuts go in `shortcuts`.
 - **Boot log** — edit the `lines` array inside `runBoot()`.
 - **Commands** — add cases to `execute()` and rows to `printHelp()`.
-- **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons.
+- **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons. Mirror generator changes in `scripts/export_branding_icons.py`.
 - **Colors and type** — CSS custom properties at the top of `assets/css/style.css`. The display font is VT323; ASCII art and UI chrome use the local monospace stack.
 - **CRT warp** — change `scale` on the `feDisplacementMap` in `index.html` (and `404.html`), or regenerate `assets/img/crt-map.png` with a different strength.
 - **404** — `404.html` is a static terminal version of the same monitor.
@@ -70,6 +87,13 @@ const CONFIG = {
 │   ├── fonts/vt323.woff2   VT323 (SIL Open Font License, OFL.txt alongside)
 │   ├── img/crt-map.png     barrel-distortion map for the CRT filter
 │   └── img/noise.png       grain texture
+├── branding
+│   ├── README.md
+│   └── icons               generated symbols, tiles, manifest
+├── scripts
+│   ├── export_branding_icons.py
+│   └── fonts               Cascadia Mono (SIL OFL) for the exporter
+├── .github/workflows/export-branding-icons.yml
 ├── robots.txt
 ├── sitemap.xml
 ├── .nojekyll
