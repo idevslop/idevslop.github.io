@@ -110,6 +110,8 @@
               <span class="task-hint">↑↓←→ SELECT · ENTER INSPECT · ESC CLOSE</span>
             </footer>
 
+            <button class="desktop-close" id="desktop-close" type="button" aria-label="Close project archive and return to terminal" title="Close archive (Esc)">×</button>
+
             <div class="window-scrim" id="window-scrim" hidden></div>
 
             <div class="window" id="object-window" role="dialog" aria-modal="true" aria-labelledby="window-name" tabindex="-1" hidden>
@@ -134,6 +136,7 @@
                   </dl>
                   <div class="window-actions">
                     <a class="window-link" id="window-link" href="#" target="_blank" rel="noopener">OPEN ON GITHUB ↗</a>
+                    <a class="window-link window-star" id="window-star" href="#" target="_blank" rel="noopener" hidden>★ STAR ON GITHUB</a>
                     <a class="window-link" id="window-release" href="#" target="_blank" rel="noopener" hidden>CHECKING RELEASE…</a>
                   </div>
                   <p class="window-release-note" id="window-release-note" hidden></p>

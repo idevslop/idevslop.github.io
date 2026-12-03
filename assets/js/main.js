@@ -78,6 +78,7 @@ const objectEmpty = $('#object-empty');
 const desktopNote = $('#desktop-note');
 const taskMeta = $('#task-meta');
 const taskClose = $('#task-close');
+const desktopClose = $('#desktop-close');
 const objectWindow = $('#object-window');
 const windowScrim = $('#window-scrim');
 const windowClose = $('#window-close');
@@ -91,6 +92,7 @@ const windowStars = $('#window-stars');
 const windowUpdated = $('#window-updated');
 const windowTopics = $('#window-topics');
 const windowLink = $('#window-link');
+const windowStar = $('#window-star');
 const windowRelease = $('#window-release');
 const windowReleaseNote = $('#window-release-note');
 const windowShowcase = $('#window-showcase');
@@ -905,6 +907,15 @@ function openWindow(index) {
   windowLink.href = project.url;
   windowLink.textContent = project.linkLabel || 'OPEN ON GITHUB ↗';
   windowLink.hidden = !project.url;
+
+  const canStar = !project.private && !project.external && Boolean(project.url);
+  windowStar.hidden = !canStar;
+  if (canStar) {
+    windowStar.href = project.url;
+    windowStar.title = `Open ${project.name} on GitHub to star it`;
+    windowStar.setAttribute('aria-label', `Open ${project.name} on GitHub to star it`);
+  }
+
   windowFoot.textContent = project.private
     ? 'PRIVATE BUILD · FOLLOW THE BUILD ON GITHUB'
     : 'ESC TO CLOSE';
@@ -945,6 +956,7 @@ function closeWindow() {
   windowRelease.hidden = true;
   windowReleaseNote.hidden = true;
   windowShowcase.hidden = true;
+  windowStar.hidden = true;
   objectWindow.hidden = true;
   windowScrim.hidden = true;
   document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
@@ -1208,6 +1220,7 @@ function initEvents() {
   });
 
   taskClose.addEventListener('click', closeGallery);
+  desktopClose.addEventListener('click', closeGallery);
 
   objectGrid.addEventListener('click', (event) => {
     const card = event.target.closest('.object');
@@ -1265,7 +1278,7 @@ function initEvents() {
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [windowClose, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
+    const focusable = [windowClose, windowLink, windowStar, windowRelease, windowShowcaseLink].filter((element) => (
       element
       && !element.hidden
       && element.getAttribute('aria-disabled') !== 'true'
