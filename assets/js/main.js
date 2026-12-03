@@ -28,6 +28,7 @@ const CONFIG = {
       badge: 'PRIVATE BUILD',
       featured: true,
       logoKind: 'star',
+      showcase: 'assets/img/seshat-showcase.jpg',
     },
   ],
   shortcuts: [
@@ -97,6 +98,11 @@ const windowStars = $('#window-stars');
 const windowUpdated = $('#window-updated');
 const windowTopics = $('#window-topics');
 const windowLink = $('#window-link');
+const windowRelease = $('#window-release');
+const windowReleaseNote = $('#window-release-note');
+const windowShowcase = $('#window-showcase');
+const windowShowcaseLink = $('#window-showcase-link');
+const windowShowcaseImage = $('#window-showcase-image');
 const windowFoot = $('#window-foot');
 const fxToggle = $('#fx-toggle');
 const screen = $('#screen');
@@ -116,6 +122,8 @@ const state = {
   syncAt: 0,
   galleryOpen: false,
   windowOpen: false,
+  windowProject: null,
+  releaseToken: 0,
   selectedIndex: 0,
   lastFocus: null,
   fetchStarted: false,
@@ -686,6 +694,138 @@ function closeGallery() {
   if (finePointer && !state.booting) input.focus({ preventScroll: true });
 }
 
+/* --------------------------------------------------------------------------
+   Latest release
+   -------------------------------------------------------------------------- */
+
+const RELEASE_CACHE_MS = 15 * 60 * 1000;
+const releaseCache = new Map();
+
+function parseRepoUrl(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== 'github.com') return null;
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (parts.length < 2) return null;
+    return { owner: parts[0], repo: parts[1].replace(/\.git$/i, '') };
+  } catch (error) {
+    return null;
+  }
+}
+
+function chooseReleaseAsset(assets) {
+  const available = (assets || []).filter((asset) => asset && asset.browser_download_url);
+  if (!available.length) return null;
+
+  const agent = navigator.userAgent.toLowerCase();
+  let pattern = null;
+  if (agent.includes('windows')) pattern = /windows|win32|win64|\.exe$|\.msi$|\.msix$/i;
+  else if (agent.includes('mac')) pattern = /macos|mac|darwin|\.dmg$|\.pkg$/i;
+  else if (agent.includes('linux')) pattern = /linux|\.appimage$|\.deb$|\.rpm$/i;
+
+  if (pattern) {
+    const match = available.find((asset) => pattern.test(asset.name || ''));
+    if (match) return match;
+  }
+  return available[0];
+}
+
+function applyRelease(project, token, result) {
+  if (token !== state.releaseToken || state.windowProject !== project) return;
+
+  windowRelease.hidden = false;
+  windowRelease.removeAttribute('aria-disabled');
+  windowRelease.removeAttribute('title');
+  windowReleaseNote.hidden = false;
+
+  if (result.state === 'none') {
+    windowRelease.removeAttribute('href');
+    windowRelease.setAttribute('aria-disabled', 'true');
+    windowRelease.textContent = 'NO RELEASES';
+    windowReleaseNote.textContent = 'NO RELEASES YET.';
+    return;
+  }
+
+  if (result.state === 'error') {
+    windowRelease.href = result.fallbackUrl;
+    windowRelease.textContent = 'LATEST RELEASE ↗';
+    windowReleaseNote.textContent = 'RELEASE LOOKUP UNAVAILABLE. OPEN THE RELEASE PAGE.';
+    return;
+  }
+
+  const assets = result.assets || [];
+  const asset = chooseReleaseAsset(assets);
+
+  if (!asset) {
+    windowRelease.href = result.htmlUrl;
+    windowRelease.textContent = 'LATEST RELEASE ↗';
+    windowReleaseNote.textContent = `LATEST: ${result.tag} · NO BINARY ASSETS`;
+    return;
+  }
+
+  windowRelease.href = asset.browser_download_url;
+  windowRelease.title = asset.name || '';
+  windowRelease.textContent = 'DOWNLOAD LATEST ↓';
+  const count = assets.length > 1 ? ` · ${assets.length} ASSETS` : '';
+  windowReleaseNote.textContent = `LATEST: ${result.tag}${count} · ${asset.name}`;
+}
+
+async function loadLatestRelease(project, token) {
+  if (token !== state.releaseToken || state.windowProject !== project) return;
+
+  const repo = parseRepoUrl(project.url);
+  if (!repo) return;
+
+  const key = `${repo.owner}/${repo.repo}`.toLowerCase();
+  const cached = releaseCache.get(key);
+  if (cached && Date.now() - cached.at < RELEASE_CACHE_MS) {
+    applyRelease(project, token, cached.result);
+    return;
+  }
+
+  windowRelease.hidden = true;
+  windowReleaseNote.hidden = false;
+  windowReleaseNote.textContent = 'CHECKING LATEST RELEASE…';
+
+  const fallbackUrl = `https://github.com/${repo.owner}/${repo.repo}/releases/latest`;
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo.owner}/${repo.repo}/releases?per_page=1`,
+      {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+      }
+    );
+
+    if (token !== state.releaseToken || state.windowProject !== project) return;
+    if (!response.ok) throw new Error(`GitHub API responded ${response.status}`);
+
+    const releases = await response.json();
+    if (!Array.isArray(releases) || !releases.length) {
+      const result = { state: 'none', fallbackUrl };
+      releaseCache.set(key, { at: Date.now(), result });
+      applyRelease(project, token, result);
+      return;
+    }
+
+    const data = releases[0];
+    const result = {
+      state: 'release',
+      tag: data.tag_name || data.name || 'LATEST',
+      htmlUrl: data.html_url || fallbackUrl,
+      assets: Array.isArray(data.assets) ? data.assets : [],
+    };
+    releaseCache.set(key, { at: Date.now(), result });
+    applyRelease(project, token, result);
+  } catch (error) {
+    if (token !== state.releaseToken || state.windowProject !== project) return;
+    const result = { state: 'error', fallbackUrl };
+    releaseCache.set(key, { at: Date.now(), result });
+    applyRelease(project, token, result);
+  }
+}
+
 function openWindow(index) {
   const project = state.projects[index];
   if (!project) return;
@@ -693,6 +833,8 @@ function openWindow(index) {
   state.selectedIndex = index;
   state.lastFocus = document.activeElement;
   state.windowOpen = true;
+  state.windowProject = project;
+  const releaseToken = ++state.releaseToken;
 
   windowTitle.textContent = `${project.name.toUpperCase()}.EXE`;
   windowKicker.textContent = project.featured ? 'PRIVATE BUILD / OBJECT' : 'REPOSITORY / OBJECT';
@@ -714,6 +856,27 @@ function openWindow(index) {
     ? 'PRIVATE BUILD · FOLLOW THE BUILD ON GITHUB'
     : 'ESC TO CLOSE';
 
+  windowRelease.hidden = true;
+  windowRelease.removeAttribute('href');
+  windowRelease.removeAttribute('aria-disabled');
+  windowRelease.removeAttribute('title');
+  windowRelease.textContent = 'CHECKING RELEASE…';
+  windowReleaseNote.hidden = true;
+  windowReleaseNote.textContent = '';
+
+  windowShowcase.hidden = !project.showcase;
+  if (project.showcase) {
+    windowShowcaseImage.src = project.showcase;
+    windowShowcaseImage.alt = `${project.name} welcome, library, appearance, and player screens`;
+    windowShowcaseLink.href = project.showcase;
+  } else {
+    windowShowcaseLink.removeAttribute('href');
+  }
+
+  if (!project.featured && !project.external) {
+    loadLatestRelease(project, releaseToken);
+  }
+
   windowScrim.hidden = false;
   objectWindow.hidden = false;
   document.title = `${project.name}.EXE — IDEVSLOP/OS`;
@@ -724,6 +887,11 @@ function closeWindow() {
   if (!state.windowOpen) return;
 
   state.windowOpen = false;
+  state.windowProject = null;
+  state.releaseToken += 1;
+  windowRelease.hidden = true;
+  windowReleaseNote.hidden = true;
+  windowShowcase.hidden = true;
   objectWindow.hidden = true;
   windowScrim.hidden = true;
   document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
@@ -990,8 +1158,11 @@ function initEvents() {
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [windowClose, windowLink].filter((element) => (
-      element && !element.hidden && element.getClientRects().length
+    const focusable = [windowClose, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
+      element
+      && !element.hidden
+      && element.getAttribute('aria-disabled') !== 'true'
+      && element.getClientRects().length
     ));
     if (!focusable.length) return;
     const first = focusable[0];

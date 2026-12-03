@@ -11,6 +11,8 @@ Single static page. No framework, no build step, no trackers.
 - **Boot sequence** — BIOS check, memory test, kernel load, and a progress bar. Any key or tap skips it.
 - **Terminal shell** — command history, tab completion, clickable commands, and inline links. Supports `help`, `repos`, `about`, `whoami`, `github`, `date`, `ls`, `cat readme.txt`, `clear`, `reboot`, `banner`, `fx`, and a couple of hidden jokes.
 - **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window.
+- **Release downloads** — every public repo inspector resolves the latest GitHub release. If it has assets, the download button points straight at the newest asset (preferring one matching the visitor’s OS); otherwise it opens the release page. Repos without releases show a clear `NO RELEASES` state.
+- **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player).
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
 - **Unique ASCII logos** — the featured build gets a star sigil; every public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
 - **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp generated from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
@@ -86,7 +88,8 @@ const CONFIG = {
 │   ├── js/main.js
 │   ├── fonts/vt323.woff2   VT323 (SIL Open Font License, OFL.txt alongside)
 │   ├── img/crt-map.png     barrel-distortion map for the CRT filter
-│   └── img/noise.png       grain texture
+│   ├── img/noise.png       grain texture
+│   └── img/seshat-showcase.jpg
 ├── branding
 │   ├── README.md
 │   └── icons               generated symbols, tiles, manifest
@@ -102,7 +105,7 @@ const CONFIG = {
 
 ## Notes
 
-- Repository data is cached in `localStorage` for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit).
-- Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the cache keeps normal browsing well under that.
+- Repository data is cached in `localStorage` for 15 minutes. Latest-release lookups are cached in memory per repo for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit), and release buttons fall back to the GitHub release page.
+- Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the caches keep normal browsing well under that.
 - The CRT warp is a static SVG displacement map, so the text stays sharp and the effect costs nothing per frame. `FX` disables it along with the overlay.
 - VT323 is licensed under the SIL Open Font License; see `assets/fonts/OFL.txt`.

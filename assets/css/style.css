@@ -975,6 +975,52 @@ body.no-fx .screen-content {
   color: var(--faint);
 }
 
+.window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.window-release-note {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.55;
+  text-transform: uppercase;
+}
+
+.window-showcase {
+  margin: 20px 0 0;
+  border: 1px solid var(--line-soft);
+  background: #000;
+}
+
+.window-showcase figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.window-showcase a {
+  display: block;
+}
+
+.window-showcase img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .window-foot {
   display: flex;
   justify-content: space-between;
