@@ -39,9 +39,9 @@ const PROJECT_OVERRIDES = {
     slug: 'seshat-archive',
     logoKind: 'star',
     showcase: {
-      video: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4',
-      poster: 'https://idevslop.github.io/seshat-archive/assets/readme/preview-poster.jpg',
-      href: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4',
+      video: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4?v=2',
+      poster: 'https://idevslop.github.io/seshat-archive/assets/readme/preview-poster.jpg?v=2',
+      href: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4?v=2',
     },
     longDescription: 'Seshat Archive turns exported Patreon folders into a local, searchable library — and can download new creators or posts into it. Everything runs natively: no browser, no server, no database.',
   },
