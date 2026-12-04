@@ -1364,7 +1364,7 @@ function printSeshat() {
       </p>
       <figure class="ad-figure">
         <figcaption><span>SESHAT ARCHIVE / PREVIEW</span><a href="${showcase.href}" target="_blank" rel="noopener">OPEN MP4 ↗</a></figcaption>
-        <video controls playsinline preload="metadata" poster="${showcase.poster}">
+        <video controls playsinline preload="none" poster="${showcase.poster}">
           <source src="${showcase.video}" type="video/mp4">
           <a href="${showcase.video}">Watch the preview</a>.
         </video>
