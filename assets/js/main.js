@@ -58,7 +58,7 @@ const BANNER = [
 ].join('\n');
 
 const COMMANDS = [
-  'help', 'repos', 'seshat', 'snake', 'about', 'support', 'donate', 'whoami', 'github', 'date', 'ls', 'cat',
+  'help', 'repos', 'seshat', 'snake', 'about', 'donate', 'whoami', 'github', 'date', 'ls', 'cat',
   'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
 ];
 
@@ -1332,7 +1332,7 @@ function printHelp() {
     ['seshat', 'advertise the Seshat Archive app'],
     ['snake', 'play a light snake minigame'],
     ['about', 'read the operator profile'],
-    ['support', 'crypto donation link'],
+    ['donate', 'crypto donation link'],
     ['whoami', 'print the current user'],
     ['github', 'open github.com/idevslop'],
     ['date', 'print system time'],
@@ -1444,7 +1444,6 @@ function printReadme() {
       printAbout();
       break;
 
-    case 'support':
     case 'donate':
       printSupport();
       break;
