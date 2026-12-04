@@ -13,7 +13,7 @@ Single static page. No framework, no build step, no trackers.
 - **Project archive** — `repos` opens `ARCHIVE.EXE`, a desktop with large ASCII object icons, project metadata, keyboard navigation (`arrows`, `Enter`, `Esc`), and an object inspector window. A large `×` in the corner returns to the terminal. Opening an inspector updates the URL to `#repo/<slug>`, so every repository is linkable.
 - **Snake minigame** — `snake` launches a light `SNAKE.EXE` board in the terminal. Steer with arrows or `WASD`, pause with `Space`, and exit with `Esc`. Works with on-screen controls on touch devices and remembers your best score locally.
 - **Release downloads** — every public repo inspector resolves the latest GitHub release. If it has assets, the download button points straight at the newest asset (preferring one matching the visitor’s OS); otherwise it opens the release page. Repos without releases show a clear `NO RELEASES` state.
-- **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player). The `seshat` command prints the same showcase into the terminal with a short pitch and repo/release links.
+- **Seshat showcase** — the Seshat Archive inspector includes the 36-second preview video. The `seshat` command embeds the same video into the terminal with a short pitch and repo/release links.
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
 - **Unique ASCII logos** — Seshat gets a star sigil; every other public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
 - **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp applied to the scanline overlay from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
@@ -72,7 +72,7 @@ const CONFIG = {
 };
 ```
 
-`PROJECT_OVERRIDES` maps a public repo to its archive presentation — the Seshat repo uses it for its star icon, showcase image, display name, and longer description.
+`PROJECT_OVERRIDES` maps a public repo to its archive presentation — the Seshat repo uses it for its star icon, preview video, display name, and longer description.
 
 - **Projects** — public repos appear automatically in alphabetical order, with pinned repos first. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Private builds go in `featured`; external shortcuts go in `shortcuts`.
 - **Boot log** — edit the `lines` array inside `runBoot()`.
@@ -94,8 +94,7 @@ const CONFIG = {
 │   ├── fonts/vt323.woff2   VT323 (SIL Open Font License, OFL.txt alongside)
 │   ├── fonts/cascadia-mono.woff2  Cascadia Mono for ASCII art (SIL OFL, OFL-CascadiaMono.txt alongside)
 │   ├── img/crt-map.png     barrel-distortion map for the CRT filter
-│   ├── img/noise.png       grain texture
-│   └── img/seshat-showcase.jpg
+│   └── img/noise.png       grain texture
 ├── branding
 │   ├── README.md
 │   └── icons               generated symbols, tiles, manifest

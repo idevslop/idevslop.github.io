@@ -38,7 +38,11 @@ const PROJECT_OVERRIDES = {
     name: 'Seshat Archive',
     slug: 'seshat-archive',
     logoKind: 'star',
-    showcase: 'assets/img/seshat-showcase.jpg',
+    showcase: {
+      video: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4',
+      poster: 'https://idevslop.github.io/seshat-archive/assets/readme/preview-poster.jpg',
+      href: 'https://idevslop.github.io/seshat-archive/assets/readme/preview.mp4',
+    },
     longDescription: 'Seshat Archive turns exported Patreon folders into a local, searchable library — and can download new creators or posts into it. Everything runs natively: no browser, no server, no database.',
   },
 };
@@ -98,7 +102,7 @@ const windowRelease = $('#window-release');
 const windowReleaseNote = $('#window-release-note');
 const windowShowcase = $('#window-showcase');
 const windowShowcaseLink = $('#window-showcase-link');
-const windowShowcaseImage = $('#window-showcase-image');
+const windowShowcaseVideo = $('#window-showcase-video');
 const windowFoot = $('#window-foot');
 const fxToggle = $('#fx-toggle');
 const screen = $('#screen');
@@ -881,6 +885,14 @@ async function loadLatestRelease(project, token) {
   }
 }
 
+function stopShowcaseVideo() {
+  if (!windowShowcaseVideo) return;
+  windowShowcaseVideo.pause();
+  windowShowcaseVideo.removeAttribute('src');
+  windowShowcaseVideo.removeAttribute('poster');
+  windowShowcaseVideo.load();
+}
+
 function openWindow(index) {
   const project = state.projects[index];
   if (!project) return;
@@ -930,10 +942,17 @@ function openWindow(index) {
 
   windowShowcase.hidden = !project.showcase;
   if (project.showcase) {
-    windowShowcaseImage.src = project.showcase;
-    windowShowcaseImage.alt = `${project.name} welcome, library, appearance, and player screens`;
-    windowShowcaseLink.href = project.showcase;
+    const showcase = project.showcase;
+    const videoSrc = typeof showcase === 'string' ? showcase : showcase.video;
+    const poster = typeof showcase === 'string' ? '' : (showcase.poster || '');
+    windowShowcaseVideo.pause();
+    windowShowcaseVideo.src = videoSrc;
+    windowShowcaseVideo.poster = poster;
+    windowShowcaseVideo.setAttribute('aria-label', `${project.name} preview video`);
+    windowShowcaseVideo.load();
+    windowShowcaseLink.href = typeof showcase === 'string' ? showcase : (showcase.href || videoSrc);
   } else {
+    stopShowcaseVideo();
     windowShowcaseLink.removeAttribute('href');
   }
 
@@ -955,6 +974,7 @@ function closeWindow() {
   state.releaseToken += 1;
   windowRelease.hidden = true;
   windowReleaseNote.hidden = true;
+  stopShowcaseVideo();
   windowShowcase.hidden = true;
   objectWindow.hidden = true;
   windowScrim.hidden = true;
@@ -1331,6 +1351,7 @@ function printHelp() {
 
 function printSeshat() {
   const repo = 'https://github.com/idevslop/seshat-archive';
+  const showcase = PROJECT_OVERRIDES['seshat-archive'].showcase;
   const line = appendLine(`
     <div class="terminal-ad">
       <p class="ad-eyebrow">IDEVSLOP APP / 001 · PUBLIC REPOSITORY</p>
@@ -1342,10 +1363,11 @@ function printSeshat() {
         <a href="${repo}/releases/latest" target="_blank" rel="noopener">LATEST RELEASE ↗</a>
       </p>
       <figure class="ad-figure">
-        <figcaption><span>SESHAT ARCHIVE / SHOWCASE</span><span>CLICK TO OPEN REPO ↗</span></figcaption>
-        <a href="${repo}" target="_blank" rel="noopener">
-          <img src="assets/img/seshat-showcase.jpg" alt="Seshat Archive welcome, library, appearance, and player screens" width="1600" height="1000" loading="lazy">
-        </a>
+        <figcaption><span>SESHAT ARCHIVE / PREVIEW</span><a href="${showcase.href}" target="_blank" rel="noopener">OPEN MP4 ↗</a></figcaption>
+        <video controls playsinline preload="metadata" poster="${showcase.poster}">
+          <source src="${showcase.video}" type="video/mp4">
+          <a href="${showcase.video}">Watch the preview</a>.
+        </video>
       </figure>
     </div>
   `);

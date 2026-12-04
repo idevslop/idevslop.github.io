@@ -611,14 +611,28 @@ svg {
   text-transform: uppercase;
 }
 
-.terminal-ad .ad-figure a {
-  display: block;
+.terminal-ad .ad-figure figcaption a,
+.window-showcase figcaption a {
+  color: var(--faint);
+  text-decoration: none;
 }
 
-.terminal-ad .ad-figure img {
+.terminal-ad .ad-figure figcaption a:hover,
+.terminal-ad .ad-figure figcaption a:focus-visible,
+.window-showcase figcaption a:hover,
+.window-showcase figcaption a:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.terminal-ad .ad-figure video,
+.window-showcase video {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
 }
 
 /* Snake minigame ----------------------------------------------------------- */
@@ -1289,16 +1303,6 @@ svg {
   font-size: 7px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-
-.window-showcase a {
-  display: block;
-}
-
-.window-showcase img {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .window-foot {
