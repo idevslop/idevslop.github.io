@@ -11,6 +11,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Cascadia Mono Web";
+  src: url("../fonts/cascadia-mono.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --black: #000000;
   --screen: #020202;
@@ -23,7 +31,7 @@
   --glow: 0 0 2px rgba(255, 255, 255, 0.35), 0 0 10px rgba(255, 255, 255, 0.09);
   --glow-strong: 0 0 3px rgba(255, 255, 255, 0.55), 0 0 18px rgba(255, 255, 255, 0.16);
   --sans: "VT323", "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-  --mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "SF Mono", Consolas, monospace;
+  --mono: "Cascadia Mono Web", "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "SF Mono", Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
