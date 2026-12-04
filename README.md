@@ -16,7 +16,7 @@ Single static page. No framework, no build step, no trackers.
 - **Seshat showcase** — the Seshat Archive inspector includes the four-screen showcase image (welcome, library, appearance, player). The `seshat` command prints the same showcase into the terminal with a short pitch and repo/release links.
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
 - **Unique ASCII logos** — Seshat gets a star sigil; every other public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
-- **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp generated from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
+- **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp applied to the scanline overlay from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
 - **Mobile lite mode** — narrow screens, touch devices, and reduced-motion users automatically drop the SVG warp, animated noise/scan bar/flicker, text glows, and heavy shadows. Static scanlines remain, and the `FX` control switches between `LITE` and `OFF` without ever loading the full effect stack.
 - **Responsive** — the same monitor layout at phone size, with the archive stacking into single-column object cards.
 
@@ -113,5 +113,5 @@ const CONFIG = {
 
 - Repository data is cached in `localStorage` for 15 minutes. Latest-release lookups are cached in memory per repo for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit), and release buttons fall back to the GitHub release page.
 - Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the caches keep normal browsing well under that.
-- The CRT warp is a static SVG displacement map, so the text stays sharp and the effect costs nothing per frame. `FX` disables it along with the overlay.
+- The CRT warp is a static SVG displacement map applied to the scanline overlay, so the text stays sharp, the terminal clips cleanly, and the effect costs nothing per frame. `FX` disables it along with the overlay.
 - VT323 and Cascadia Mono are licensed under the SIL Open Font License; see `assets/fonts/OFL.txt` and `assets/fonts/OFL-CascadiaMono.txt`.

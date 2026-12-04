@@ -222,12 +222,7 @@ svg {
   inset: 0;
   display: flex;
   flex-direction: column;
-  filter: url("#crt-warp");
   transform: translateZ(0);
-}
-
-body.no-fx .screen-content {
-  filter: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -286,6 +281,7 @@ body.no-fx .screen-content {
 .terminal-out {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding-right: 6px;
   font-size: clamp(18px, 1.34vw, 22px);
@@ -491,6 +487,42 @@ body.no-fx .screen-content {
 
 .about-block a {
   color: var(--ink);
+}
+
+.about-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 78ch;
+}
+
+.about-avatar-link {
+  flex: 0 0 auto;
+  display: inline-block;
+  line-height: 0;
+}
+
+.about-avatar {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border: 1px solid var(--line);
+  background: #000;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.05);
+}
+
+.about-avatar-link:hover .about-avatar,
+.about-avatar-link:focus-visible .about-avatar {
+  border-color: var(--ink);
+}
+
+.about-copy {
+  min-width: 0;
+}
+
+.about-handle {
+  overflow-wrap: anywhere;
 }
 
 .ascii-small {
@@ -1292,6 +1324,7 @@ body.no-fx .screen-content {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
+  filter: url("#crt-warp");
 }
 
 .crt::before {
@@ -1587,6 +1620,15 @@ body.no-fx .power {
     font-size: 14px;
   }
 
+  .about-profile {
+    gap: 12px;
+  }
+
+  .about-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
   .snake-hud {
     gap: 8px 12px;
   }
@@ -1714,8 +1756,11 @@ body.no-fx .power {
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce) {
   .screen-content {
-    filter: none;
     transform: none;
+  }
+
+  .crt {
+    filter: none;
   }
 
   .crt-noise,

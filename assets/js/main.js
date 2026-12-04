@@ -1357,7 +1357,20 @@ function printSeshat() {
 }
 
 function printAbout() {
-  appendLine('<div class="about-block"><p><strong>IDEVSLOP</strong> — independent software for niche interests.</p><p>One person. Native tools. No unnecessary layers.</p><p>I build the tools I want to use, then share them in case they are useful to you too.</p><p><span class="dim">TYPE</span> <button type="button" class="inline-cmd" data-cmd="repos">repos</button> <span class="dim">TO OPEN THE ARCHIVE.</span></p></div>');
+  appendLine(`
+    <div class="about-block about-profile">
+      <a class="about-avatar-link" href="${CONFIG.github}" target="_blank" rel="noopener" aria-label="Open idevslop on GitHub">
+        <img class="about-avatar" src="${CONFIG.github}.png?size=200" alt="idevslop GitHub profile picture" width="84" height="84" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      </a>
+      <div class="about-copy">
+        <p><strong>IDEVSLOP</strong> — independent software for niche interests.</p>
+        <p>One person. Native tools. No unnecessary layers.</p>
+        <p>I build the tools I want to use, then share them in case they are useful to you too.</p>
+        <p class="about-handle"><span class="dim">GITHUB</span> <a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">github.com/idevslop ↗</a></p>
+        <p><span class="dim">TYPE</span> <button type="button" class="inline-cmd" data-cmd="repos">repos</button> <span class="dim">TO OPEN THE ARCHIVE.</span></p>
+      </div>
+    </div>
+  `);
 }
 
 function printReadme() {
