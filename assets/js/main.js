@@ -58,7 +58,7 @@ const BANNER = [
 ].join('\n');
 
 const COMMANDS = [
-  'help', 'repos', 'seshat', 'snake', 'about', 'whoami', 'github', 'date', 'ls', 'cat',
+  'help', 'repos', 'seshat', 'snake', 'about', 'support', 'donate', 'whoami', 'github', 'date', 'ls', 'cat',
   'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
 ];
 
@@ -1332,6 +1332,7 @@ function printHelp() {
     ['seshat', 'advertise the Seshat Archive app'],
     ['snake', 'play a light snake minigame'],
     ['about', 'read the operator profile'],
+    ['support', 'crypto donation link'],
     ['whoami', 'print the current user'],
     ['github', 'open github.com/idevslop'],
     ['date', 'print system time'],
@@ -1361,6 +1362,7 @@ function printSeshat() {
       <p class="ad-links">
         <a href="${repo}" target="_blank" rel="noopener">OPEN THE REPO ↗</a>
         <a href="${repo}/releases/latest" target="_blank" rel="noopener">LATEST RELEASE ↗</a>
+        <a href="https://zaps.bio/support/xSx1dS" target="_blank" rel="noopener">SUPPORT THE PROJECT</a>
       </p>
       <figure class="ad-figure">
         <figcaption><span>SESHAT ARCHIVE / PREVIEW</span><a href="${showcase.href}" target="_blank" rel="noopener">OPEN MP4 ↗</a></figcaption>
@@ -1389,17 +1391,28 @@ function printAbout() {
         <p>One person. Native tools. No unnecessary layers.</p>
         <p>I build the tools I want to use, then share them in case they are useful to you too.</p>
         <p class="about-handle"><span class="dim">GITHUB</span> <a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">github.com/idevslop ↗</a></p>
+        <p class="about-handle"><span class="dim">SUPPORT</span> <a class="inline-link" href="https://zaps.bio/support/xSx1dS" target="_blank" rel="noopener">crypto tips</a></p>
         <p><span class="dim">TYPE</span> <button type="button" class="inline-cmd" data-cmd="repos">repos</button> <span class="dim">TO OPEN THE ARCHIVE.</span></p>
       </div>
     </div>
   `);
 }
 
-function printReadme() {
-  appendLine(`<div class="about-block"><p><strong>README.TXT</strong></p><p>IDEVSLOP/OS is the personal terminal of idevslop.</p><p>Public repositories are indexed live from GitHub. Private builds are marked. Nothing here is tracked.</p><p><a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">${CONFIG.github}</a></p></div>`);
+function printSupport() {
+  const url = 'https://zaps.bio/support/xSx1dS';
+  appendLine(`
+    <div class="about-block">
+      <p><strong>SUPPORT.TXT</strong></p>
+      <p>If anything here has been useful, crypto tips are welcome. No account, no subscription.</p>
+      <p><span class="dim">CRYPTO</span> <a class="inline-link" href="${url}" target="_blank" rel="noopener">zaps.bio/support/xSx1dS</a></p>
+      <p class="dim">TYPE SESHAT TO SEE THE APP. TYPE REPOS TO BROWSE THE ARCHIVE.</p>
+    </div>
+  `);
 }
 
-function execute(raw, options = {}) {
+function printReadme() {
+  appendLine(`<div class="about-block"><p><strong>README.TXT</strong></p><p>IDEVSLOP/OS is the personal terminal of idevslop.</p><p>Public repositories are indexed live from GitHub. Private builds are marked. Nothing here is tracked.</p><p><a class="inline-link" href="${CONFIG.github}" target="_blank" rel="noopener">${CONFIG.github}</a></p></div>`);
+}function execute(raw, options = {}) {
   const command = raw.trim();
   if (!command) return;
 
@@ -1429,6 +1442,11 @@ function execute(raw, options = {}) {
 
     case 'about':
       printAbout();
+      break;
+
+    case 'support':
+    case 'donate':
+      printSupport();
       break;
 
     case 'whoami':
