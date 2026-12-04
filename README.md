@@ -17,6 +17,7 @@ Single static page. No framework, no build step, no trackers.
 - **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
 - **Unique ASCII logos** — Seshat gets a star sigil; every other public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
 - **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp generated from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
+- **Mobile lite mode** — narrow screens, touch devices, and reduced-motion users automatically drop the SVG warp, animated noise/scan bar/flicker, text glows, and heavy shadows. Static scanlines remain, and the `FX` control switches between `LITE` and `OFF` without ever loading the full effect stack.
 - **Responsive** — the same monitor layout at phone size, with the archive stacking into single-column object cards.
 
 The page is deliberately self-contained: the only network request is the GitHub API call.

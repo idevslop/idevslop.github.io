@@ -1708,6 +1708,68 @@ body.no-fx .power {
 }
 
 /* --------------------------------------------------------------------------
+   Lite mode — narrow, touch, or reduced-motion devices
+   Keeps the static CRT frame, drops the expensive filter and animated layers.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 680px), (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .screen-content {
+    filter: none;
+    transform: none;
+  }
+
+  .crt-noise,
+  .crt-scanbar,
+  .crt-glass,
+  .crt::after {
+    display: none;
+  }
+
+  .crt::before {
+    background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+    opacity: 0.7;
+  }
+
+  .terminal-out,
+  .terminal-out *,
+  .desktop,
+  .desktop *,
+  .notfound,
+  .notfound *,
+  .bezel-foot,
+  .bezel-foot * {
+    text-shadow: none !important;
+  }
+
+  .bezel {
+    box-shadow: inset 0 0 0 1px #050505;
+  }
+
+  .screen {
+    box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.04);
+  }
+
+  .object,
+  .window,
+  .snake-panel,
+  .bezel-led {
+    box-shadow: none;
+  }
+
+  .object:hover,
+  .object:focus-visible {
+    transform: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Reduced motion
    -------------------------------------------------------------------------- */
 

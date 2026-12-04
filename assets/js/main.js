@@ -62,6 +62,8 @@ const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const liteQuery = window.matchMedia('(max-width: 680px), (hover: none) and (pointer: coarse), (prefers-reduced-motion: reduce)');
+let liteMode = liteQuery.matches;
 
 const output = $('#output');
 const terminal = $('#terminal');
@@ -202,9 +204,13 @@ function readFx() {
 
 function applyFx() {
   const enabled = state.fx === 'on';
+  const label = liteMode ? (enabled ? 'LITE' : 'OFF') : (enabled ? 'ON' : 'OFF');
   document.body.classList.toggle('no-fx', !enabled);
-  fxToggle.textContent = `FX: ${enabled ? 'ON' : 'OFF'}`;
+  fxToggle.textContent = `FX: ${label}`;
   fxToggle.setAttribute('aria-pressed', String(enabled));
+  fxToggle.title = liteMode
+    ? 'Lite mode: static scanlines only'
+    : 'Toggle CRT overlay effects';
 }
 
 function toggleFx(announce = false) {
@@ -215,7 +221,10 @@ function toggleFx(announce = false) {
     /* storage blocked */
   }
   applyFx();
-  if (announce) appendLine(`<span class="dim">CRT OVERLAY:</span> ${state.fx.toUpperCase()}`);
+  if (announce) {
+    const label = liteMode && state.fx === 'on' ? 'LITE' : state.fx.toUpperCase();
+    appendLine(`<span class="dim">CRT OVERLAY:</span> ${label}`);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1450,6 +1459,13 @@ function execute(raw, options = {}) {
 
 function initEvents() {
   fxToggle.addEventListener('click', () => toggleFx(false));
+
+  const onLiteChange = (event) => {
+    liteMode = event.matches;
+    applyFx();
+  };
+  if (liteQuery.addEventListener) liteQuery.addEventListener('change', onLiteChange);
+  else if (liteQuery.addListener) liteQuery.addListener(onLiteChange);
 
   window.addEventListener('keydown', (event) => {
     if (state.booting) {
