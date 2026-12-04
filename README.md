@@ -91,6 +91,7 @@ const CONFIG = {
 │   ├── css/style.css
 │   ├── js/main.js
 │   ├── fonts/vt323.woff2   VT323 (SIL Open Font License, OFL.txt alongside)
+│   ├── fonts/cascadia-mono.woff2  Cascadia Mono for ASCII art (SIL OFL, OFL-CascadiaMono.txt alongside)
 │   ├── img/crt-map.png     barrel-distortion map for the CRT filter
 │   ├── img/noise.png       grain texture
 │   └── img/seshat-showcase.jpg
@@ -112,4 +113,4 @@ const CONFIG = {
 - Repository data is cached in `localStorage` for 15 minutes. Latest-release lookups are cached in memory per repo for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit), and release buttons fall back to the GitHub release page.
 - Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the caches keep normal browsing well under that.
 - The CRT warp is a static SVG displacement map, so the text stays sharp and the effect costs nothing per frame. `FX` disables it along with the overlay.
-- VT323 is licensed under the SIL Open Font License; see `assets/fonts/OFL.txt`.
+- VT323 and Cascadia Mono are licensed under the SIL Open Font License; see `assets/fonts/OFL.txt` and `assets/fonts/OFL-CascadiaMono.txt`.
