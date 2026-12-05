@@ -815,7 +815,22 @@ svg {
 
 .desktop-sync {
   justify-self: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--dim);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.desktop-sync:hover,
+.desktop-sync:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  outline: none;
 }
 
 .desktop-body {

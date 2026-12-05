@@ -11,26 +11,10 @@ const CONFIG = {
   exclude: [],
   cacheKey: 'idevslop:os:repos:v3',
   cacheMs: 5 * 60 * 1000,
+  privateReposUrl: 'data/private-repos.json',
   github: 'https://github.com/idevslop',
   pinned: ['seshat-archive'],
-  featured: [
-    {
-      repo: 'kirby-mass-attack-recomp',
-      name: 'Kirby Mass Attack Recomp',
-      slug: 'kirby-mass-attack-recomp',
-      description: 'A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation.',
-      longDescription: 'A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation. Boots to the first level. Private build — source not public yet.',
-      language: 'Python',
-      stars: null,
-      forks: null,
-      pushedAt: null,
-      topics: ['kirby', 'ndsrecomp', 'nintendo-ds', 'pc-port'],
-      url: 'https://github.com/idevslop',
-      linkLabel: 'OPEN GITHUB PROFILE ↗',
-      badge: 'PRIVATE BUILD',
-      logoKind: 'sigil',
-    },
-  ],
+  featured: [],
   shortcuts: [
     {
       name: 'GitHub / All Repos',
@@ -75,7 +59,7 @@ const BANNER = [
 ].join('\n');
 
 const COMMANDS = [
-  'help', 'repos', 'seshat', 'snake', 'about', 'donate', 'whoami', 'github', 'date', 'ls', 'cat',
+  'help', 'repos', 'seshat', 'snake', 'refresh', 'about', 'donate', 'whoami', 'github', 'date', 'ls', 'cat',
   'clear', 'reboot', 'banner', 'fx', 'contact', 'sudo', 'exit',
 ];
 
@@ -134,6 +118,7 @@ const state = {
   historyIndex: 0,
   loading: true,
   repos: [],
+  privateRepos: [],
   projects: [],
   syncSource: 'boot',
   syncAt: 0,
@@ -504,14 +489,46 @@ async function fetchRepos() {
   return data.map(slimRepo);
 }
 
+async function fetchPrivateRepos() {
+  try {
+    const response = await fetch(`${CONFIG.privateReposUrl}?v=${Date.now()}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (!data || !Array.isArray(data.repos)) return null;
+    return data.repos.filter((project) => (
+      project
+      && project.repo
+      && project.private !== false
+    ));
+  } catch (error) {
+    return null;
+  }
+}
+
 function isProject(repo) {
   return !repo.fork
     && repo.name !== CONFIG.profileRepo
     && !CONFIG.exclude.includes(repo.name);
 }
 
-function buildProjects(repos) {
-  const featured = CONFIG.featured.map((project) => ({ ...project, logoKind: project.logoKind || 'sigil', private: true }));
+function buildProjects(repos, privateRepos = []) {
+  const publicNames = new Set(repos.map((repo) => repo.name));
+  const privateBySlug = new Map();
+  CONFIG.featured.forEach((project) => {
+    privateBySlug.set(project.slug || project.name, project);
+  });
+  privateRepos.forEach((project) => {
+    privateBySlug.set(project.slug || project.repo || project.name, project);
+  });
+  const featured = Array.from(privateBySlug.values())
+    .filter((project) => {
+      const repoName = project.repo || project.slug || project.name;
+      return !publicNames.has(repoName);
+    })
+    .map((project) => ({ ...project, logoKind: project.logoKind || 'sigil', private: true }));
   const pinnedNames = CONFIG.pinned || [];
   const publicProjects = repos
     .filter(isProject)
@@ -560,6 +577,7 @@ function buildProjects(repos) {
 
 function syncText() {
   if (state.loading && !state.syncAt) return 'INDEXING…';
+  if (state.fetching) return 'SYNCING…';
   const time = state.syncAt ? clockTime(state.syncAt) : '--:--';
   if (state.syncSource === 'offline') return `OFFLINE · ${time}`;
   if (state.syncSource === 'cache') return `CACHED · ${time}`;
@@ -588,21 +606,54 @@ function updateSyncLabels() {
   }
 }
 
-function applyRepos(repos, at, source) {
+function applyRepos(repos, at, source, privateRepos = state.privateRepos) {
   state.repos = repos;
-  state.projects = buildProjects(repos);
+  state.privateRepos = privateRepos;
+  state.projects = buildProjects(repos, privateRepos);
   state.syncAt = at;
   state.syncSource = source;
   state.loading = false;
+  state.fetching = false;
+  updateSyncLabels();
 
   if (state.galleryOpen) {
     renderGallery();
+    if (state.windowOpen && !state.projects.some((project) => project.slug === state.windowProject?.slug)) {
+      closeWindow();
+    }
     if (state.pendingWindowSlug && !state.windowOpen) {
       openWindowBySlug(state.pendingWindowSlug);
     }
     if (!state.windowOpen) focusSelected();
-  } else {
-    updateSyncLabels();
+  }
+}
+
+async function refreshRepos(force = false, announce = false) {
+  if (state.fetching) return;
+
+  const cached = readCache();
+  if (!force && cached && !cached.stale && state.syncAt) return;
+
+  state.fetching = true;
+  updateSyncLabels();
+  if (announce) appendLine('<span class="dim">[ARCHIVE] REFRESHING GITHUB INDEX…</span>');
+
+  try {
+    const [repos, privateRepos] = await Promise.all([fetchRepos(), fetchPrivateRepos()]);
+    writeCache(repos);
+    applyRepos(repos, Date.now(), 'live', privateRepos === null ? state.privateRepos : privateRepos);
+    if (announce) appendLine('<span class="dim">[ARCHIVE] INDEX UPDATED.</span>');
+  } catch (error) {
+    state.fetching = false;
+    if (cached || state.repos.length) {
+      state.syncSource = 'offline';
+      state.syncAt = cached ? cached.at : state.syncAt;
+      updateSyncLabels();
+      if (state.galleryOpen) renderGallery();
+    } else {
+      applyRepos([], Date.now(), 'offline');
+    }
+    if (announce) appendLine('<span class="dim">[ARCHIVE] GITHUB UNREACHABLE. USING CACHED OBJECTS.</span>');
   }
 }
 
@@ -613,26 +664,19 @@ async function startFetch() {
   const cached = readCache();
   if (cached) {
     applyRepos(cached.repos, cached.at, 'cache');
-    if (!cached.stale) return;
+    if (!cached.stale) {
+      const privateRepos = await fetchPrivateRepos();
+      if (privateRepos !== null) {
+        applyRepos(cached.repos, cached.at, 'cache', privateRepos);
+      }
+      return;
+    }
   } else {
     state.loading = true;
     updateSyncLabels();
   }
 
-  try {
-    const repos = await fetchRepos();
-    writeCache(repos);
-    applyRepos(repos, Date.now(), 'live');
-  } catch (error) {
-    if (cached) {
-      state.syncSource = 'offline';
-      state.syncAt = cached.at;
-      updateSyncLabels();
-      if (state.galleryOpen) renderGallery();
-    } else {
-      applyRepos([], Date.now(), 'offline');
-    }
-  }
+  await refreshRepos(false);
 }
 
 /* --------------------------------------------------------------------------
@@ -1349,6 +1393,7 @@ function printHelp() {
     ['repos', 'open the project archive'],
     ['seshat', 'advertise the Seshat Archive app'],
     ['snake', 'play a light snake minigame'],
+    ['refresh', 're-index public and private repositories'],
     ['about', 'read the operator profile'],
     ['donate', 'crypto donation link'],
     ['whoami', 'print the current user'],
@@ -1458,6 +1503,10 @@ function printReadme() {
       launchSnake();
       break;
 
+    case 'refresh':
+      refreshRepos(true, true);
+      break;
+
     case 'about':
       printAbout();
       break;
@@ -1529,6 +1578,7 @@ function printReadme() {
 
 function initEvents() {
   fxToggle.addEventListener('click', () => toggleFx(false));
+  desktopSync.addEventListener('click', () => refreshRepos(true, false));
 
   const onLiteChange = (event) => {
     liteMode = event.matches;
@@ -1725,6 +1775,12 @@ function init() {
   initEvents();
   startBoot();
   startFetch();
+  setInterval(() => {
+    if (!document.hidden) refreshRepos(false);
+  }, CONFIG.cacheMs);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshRepos(false);
+  });
 }
 
 init();

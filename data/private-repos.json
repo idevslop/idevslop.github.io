@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-05T08:47:52Z",
+  "repos": [
+    {
+      "repo": "kirby-mass-attack-recomp",
+      "name": "Kirby Mass Attack Recomp",
+      "slug": "kirby-mass-attack-recomp",
+      "description": "A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation. Boots to the first level.",
+      "longDescription": "A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation. Boots to the first level. Private build; source not public yet.",
+      "language": "Python",
+      "stars": null,
+      "forks": null,
+      "pushedAt": null,
+      "topics": [
+        "kirby",
+        "ndsrecomp",
+        "nintendo-ds",
+        "pc-port",
+        "reverse-engineering",
+        "static-recompilation"
+      ],
+      "url": "https://github.com/idevslop",
+      "linkLabel": "OPEN GITHUB PROFILE ↗",
+      "badge": "PRIVATE BUILD",
+      "logoKind": "sigil",
+      "private": true
+    }
+  ]
+}
