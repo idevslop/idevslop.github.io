@@ -28,6 +28,7 @@ FONT_PATH = ROOT / "scripts" / "fonts" / "CascadiaMono-Regular.ttf"
 OUT = ROOT / "branding" / "icons"
 SYMBOLS = OUT / "symbols"
 TILES = OUT / "tiles"
+PRIVATE_MANIFEST = ROOT / "data" / "private-repos.json"
 
 SIZE = 1440
 TILE_FONT_SIZE = 150
@@ -36,7 +37,7 @@ FONT_TRACKING = 1.04
 
 LOGIN = "idevslop"
 PROFILE_REPO = "idevslop"
-EXCLUDE = set()
+EXCLUDE = {"idevslop.github.io"}
 
 FEATURED = []
 PINNED = ["seshat-archive"]
@@ -120,12 +121,19 @@ def fetch_repos() -> list[dict]:
     return data
 
 
+def load_private_projects() -> list[dict]:
+    if not PRIVATE_MANIFEST.exists():
+        return []
+
+    try:
+        data = json.loads(PRIVATE_MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    return [entry for entry in data.get("repos", []) if entry.get("repo")]
+
+
 def build_projects(repos: list[dict]) -> list[dict]:
-    projects = []
-
-    for featured in FEATURED:
-        projects.append({**featured, "index": len(projects)})
-
     pin_order = {name: index for index, name in enumerate(PINNED)}
     public_repos = [
         repo
@@ -141,19 +149,58 @@ def build_projects(repos: list[dict]) -> list[dict]:
         )
     )
 
+    public_projects: list[dict] = []
     for repo in public_repos:
         overrides = REPO_OVERRIDES.get(repo["name"], {})
-        projects.append(
+        public_projects.append(
             {
+                "repo": repo["name"],
                 "name": overrides.get("display_name", repo["name"]),
                 "slug": slugify(repo["name"]),
                 "language": repo.get("language") or "Other",
                 "url": repo.get("html_url", ""),
                 "logo_kind": overrides.get("logo_kind", "sigil"),
-                "index": len(projects),
+                "logo_badge": overrides.get("logo_badge"),
+                "private": False,
             }
         )
 
+    pinned_public = [project for project in public_projects if project["repo"] in pin_order]
+    other_public = [project for project in public_projects if project["repo"] not in pin_order]
+    public_names = {project["repo"] for project in public_projects}
+    seen_slugs = {project["slug"] for project in public_projects}
+
+    featured_projects: list[dict] = []
+    for featured in FEATURED:
+        slug = featured.get("slug") or slugify(featured.get("name", ""))
+        if not slug or slug in seen_slugs:
+            continue
+        featured_projects.append({**featured, "slug": slug, "private": True})
+        seen_slugs.add(slug)
+
+    private_projects: list[dict] = []
+    for entry in load_private_projects():
+        repo_name = entry["repo"]
+        slug = entry.get("slug") or slugify(repo_name)
+        if repo_name in public_names or slug in seen_slugs:
+            continue
+        private_projects.append(
+            {
+                "repo": repo_name,
+                "name": entry.get("name") or repo_name.replace("-", " ").title(),
+                "slug": slug,
+                "language": entry.get("language") or "Other",
+                "url": entry.get("url", ""),
+                "logo_kind": entry.get("logoKind", "sigil"),
+                "logo_badge": entry.get("logoBadge"),
+                "private": True,
+            }
+        )
+        seen_slugs.add(slug)
+
+    projects = [*pinned_public, *featured_projects, *private_projects, *other_public]
+    for index, project in enumerate(projects):
+        project["index"] = index
     return projects
 
 
@@ -164,7 +211,8 @@ def symbol_rows(project: dict) -> list[str]:
 
 
 def make_tile(project: dict, rows: list[str]) -> list[str]:
-    badge = (project["language"] or "?")[0].upper()
+    badge_source = project.get("logo_badge") or project["language"] or "?"
+    badge = badge_source[0].upper()
     serial = f"{project['index'] + 1:02d}"
     return [
         f"┌───────[{badge}]┐",
@@ -225,10 +273,11 @@ def main() -> None:
         slug = project["slug"]
         render(rows, SYMBOL_FONT_SIZE, SYMBOLS / f"{slug}.png")
         render(tile, TILE_FONT_SIZE, TILES / f"{slug}.png")
+        source = "PRIVATE BUILD" if project.get("private") else (project.get("url") or "PRIVATE BUILD")
         manifest.extend(
             [
                 project["name"],
-                f"  SOURCE: {project.get('url') or 'PRIVATE BUILD'}",
+                f"  SOURCE: {source}",
                 f"  SYMBOL: symbols/{slug}.png",
                 f"  TILE:   tiles/{slug}.png",
                 "",

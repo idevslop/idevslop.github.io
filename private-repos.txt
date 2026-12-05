@@ -1,5 +1,5 @@
 # Private repositories allowed in the public archive.
-# Format: repository-name | Display name
+# Format: repository-name | Display name | Optional icon badge
 # Only the fields below are published. Keep this list intentional.
 
-kirby-mass-attack-recomp | Kirby Mass Attack Recomp
+kirby-mass-attack-recomp | Kirby Mass Attack Recomp | K

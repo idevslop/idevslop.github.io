@@ -25,8 +25,8 @@ USER_AGENT = "idevslop-archive"
 DEFAULT_REPOSITORY = "idevslop/idevslop.github.io"
 
 
-def read_allowlist() -> list[tuple[str, str | None]]:
-    entries: list[tuple[str, str | None]] = []
+def read_allowlist() -> list[tuple[str, str | None, str | None]]:
+    entries: list[tuple[str, str | None, str | None]] = []
     seen: set[str] = set()
 
     for raw_line in ALLOWLIST.read_text(encoding="utf-8").splitlines():
@@ -34,12 +34,13 @@ def read_allowlist() -> list[tuple[str, str | None]]:
         if not line or line.startswith("#"):
             continue
 
-        parts = [part.strip() for part in line.split("|", 1)]
+        parts = [part.strip() for part in line.split("|")]
         repo_name = parts[0]
         display_name = parts[1] if len(parts) > 1 and parts[1] else None
+        badge = parts[2] if len(parts) > 2 and parts[2] else None
 
         if repo_name and repo_name not in seen:
-            entries.append((repo_name, display_name))
+            entries.append((repo_name, display_name, badge))
             seen.add(repo_name)
 
     return entries
@@ -63,7 +64,13 @@ def slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
-def build_entry(owner: str, repo_name: str, display_name: str | None, data: dict) -> dict:
+def build_entry(
+    owner: str,
+    repo_name: str,
+    display_name: str | None,
+    badge: str | None,
+    data: dict,
+) -> dict:
     description = (data.get("description") or "").strip() or "Private build."
     if description == "Private build.":
         long_description = description
@@ -85,6 +92,7 @@ def build_entry(owner: str, repo_name: str, display_name: str | None, data: dict
         "linkLabel": "OPEN GITHUB PROFILE ↗",
         "badge": "PRIVATE BUILD",
         "logoKind": "sigil",
+        "logoBadge": badge or None,
         "private": True,
     }
 
@@ -99,7 +107,7 @@ def main() -> int:
     entries = read_allowlist()
     private_repos: list[dict] = []
 
-    for repo_name, display_name in entries:
+    for repo_name, display_name, badge in entries:
         try:
             data = github_request(f"/repos/{owner}/{repo_name}", token)
         except urllib.error.HTTPError as error:
@@ -112,7 +120,7 @@ def main() -> int:
             print(f"skip {repo_name}: now public")
             continue
 
-        private_repos.append(build_entry(owner, repo_name, display_name, data))
+        private_repos.append(build_entry(owner, repo_name, display_name, badge, data))
         print(f"include {repo_name}")
 
     private_repos.sort(key=lambda item: item["name"].lower())

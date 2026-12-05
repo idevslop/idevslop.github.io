@@ -306,9 +306,10 @@ const FOLDER_LOGO = [
 ];
 
 function makeLogo(project, index) {
+  const badgeOverride = project.logoBadge ? String(project.logoBadge).charAt(0).toUpperCase() : '';
   const badge = project.external
     ? '↗'
-    : ((project.language || '?').charAt(0).toUpperCase() || '?');
+    : (badgeOverride || (project.language || '?').charAt(0).toUpperCase() || '?');
   const serial = project.external ? 'GO' : pad2(index + 1);
   const top = `┌───────[${badge}]┐`;
   let rows;
@@ -563,6 +564,7 @@ function buildProjects(repos, privateRepos = []) {
         badge: repo.archived ? 'ARCHIVED' : 'PUBLIC REPO',
         external: false,
         logoKind: overrides.logoKind || 'sigil',
+        logoBadge: overrides.logoBadge,
         repo: repo.name,
         private: false,
       };

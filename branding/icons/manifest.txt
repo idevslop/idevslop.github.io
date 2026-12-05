@@ -7,7 +7,7 @@ Seshat Archive
   SYMBOL: symbols/seshat-archive.png
   TILE:   tiles/seshat-archive.png
 
-idevslop.github.io
-  SOURCE: https://github.com/idevslop/idevslop.github.io
-  SYMBOL: symbols/idevslop-github-io.png
-  TILE:   tiles/idevslop-github-io.png
+Kirby Mass Attack Recomp
+  SOURCE: PRIVATE BUILD
+  SYMBOL: symbols/kirby-mass-attack-recomp.png
+  TILE:   tiles/kirby-mass-attack-recomp.png

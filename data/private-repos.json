@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T08:47:52Z",
+  "generatedAt": "2026-12-05T10:50:15Z",
   "repos": [
     {
       "repo": "kirby-mass-attack-recomp",
@@ -23,6 +23,7 @@
       "linkLabel": "OPEN GITHUB PROFILE ↗",
       "badge": "PRIVATE BUILD",
       "logoKind": "sigil",
+      "logoBadge": "K",
       "private": true
     }
   ]
