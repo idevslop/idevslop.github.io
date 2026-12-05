@@ -8,7 +8,7 @@
 const CONFIG = {
   user: 'idevslop',
   profileRepo: 'idevslop',
-  exclude: [],
+  exclude: ['idevslop.github.io'],
   cacheKey: 'idevslop:os:repos:v3',
   cacheMs: 5 * 60 * 1000,
   privateReposUrl: 'data/private-repos.json',
@@ -715,7 +715,7 @@ function renderGallery() {
   projects.forEach((project, index) => {
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'object';
+    card.className = `object${project.external ? ' is-shortcut' : ''}`;
     card.dataset.index = String(index);
     card.setAttribute(
       'aria-label',
@@ -731,16 +731,18 @@ function renderGallery() {
     );
 
     card.innerHTML = `
-      <span class="object-screen">
+      ${project.external
+        ? '<span class="object-shortcut-icon" aria-hidden="true">↗</span>'
+        : `<span class="object-screen">
         <span class="object-logo" aria-hidden="true">${escapeHtml(project.logo)}</span>
-      </span>
+      </span>`}
       <span class="object-name">${escapeHtml(project.name)}</span>
       <span class="object-desc">${escapeHtml(project.description)}</span>
       <span class="object-foot">
         <span class="object-lang">${escapeHtml(project.language)}</span>
         <span class="object-badge">${escapeHtml(project.badge)}</span>
         ${project.stars == null ? '' : `<span class="object-stat">★ ${project.stars}</span>`}
-        <span class="object-updated">${project.external ? 'OPEN ↗' : project.pushedAt ? escapeHtml(timeAgo(project.pushedAt)) : project.private ? 'IN DEV' : '—'}</span>
+        <span class="object-updated">${project.external ? 'OPEN GITHUB ↗' : project.pushedAt ? escapeHtml(timeAgo(project.pushedAt)) : project.private ? 'IN DEV' : '—'}</span>
       </span>
     `;
 

@@ -65,7 +65,7 @@ Most content lives in `assets/js/main.js`:
 const CONFIG = {
   user: 'idevslop',
   profileRepo: 'idevslop',   // excluded from the archive
-  exclude: [],               // extra repo names to hide
+  exclude: ['idevslop.github.io'], // extra repo names to hide
   github: 'https://github.com/idevslop',
   pinned: ['seshat-archive'],// shown first, in this order
   featured: [ /* optional hardcoded private builds */ ],  // shown before public repos
@@ -75,7 +75,7 @@ const CONFIG = {
 
 `PROJECT_OVERRIDES` maps a public repo to its archive presentation — the Seshat repo uses it for its star icon, preview video, display name, and longer description.
 
-- **Projects** — public repos appear automatically in alphabetical order, with pinned repos first. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Private repos go in `private-repos.txt`; external shortcuts go in `shortcuts`. `featured` remains a hardcoded fallback for private builds that should not come from the manifest.
+- **Projects** — public repos appear automatically in alphabetical order, with pinned repos first. Edit each repo’s description and topics on GitHub; those fields feed the object browser. Private repos go in `private-repos.txt`; external shortcuts go in `shortcuts` and render as a distinct full-width link bar. `featured` remains a hardcoded fallback for private builds that should not come from the manifest.
 - **Boot log** — edit the `lines` array inside `runBoot()`.
 - **Commands** — add cases to `execute()` and rows to `printHelp()`.
 - **ASCII sigils** — `makeSigil()` generates the 5×5 symmetric patterns; `makeLogo()` assembles the frame. Replace `STAR_LOGO` or `FOLDER_LOGO` for custom featured/shortcut icons. Mirror generator changes in `scripts/export_branding_icons.py`.

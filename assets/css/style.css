@@ -986,6 +986,69 @@ svg {
   margin-left: auto;
 }
 
+.object.is-shortcut {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.object.is-shortcut::before {
+  border: 0;
+}
+
+.object-shortcut-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.object.is-shortcut .object-name {
+  flex: 0 0 auto;
+  font-size: 11px;
+}
+
+.object.is-shortcut .object-desc {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  font-size: 13px;
+}
+
+.object.is-shortcut .object-lang,
+.object.is-shortcut .object-badge {
+  display: none;
+}
+
+.object.is-shortcut .object-foot {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  flex-wrap: nowrap;
+}
+
+.object.is-shortcut .object-updated {
+  color: var(--ink);
+}
+
+.object.is-shortcut:hover,
+.object.is-shortcut:focus-visible {
+  transform: none;
+}
+
 .desktop-note {
   margin: 18px 0 0;
   color: var(--faint);
@@ -1870,6 +1933,19 @@ body.no-fx .power {
 
   .object-desc {
     min-height: 0;
+  }
+
+  .object.is-shortcut {
+    flex-wrap: wrap;
+  }
+
+  .object.is-shortcut .object-desc {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .object.is-shortcut .object-foot {
+    margin-left: auto;
   }
 
   .taskbar {
