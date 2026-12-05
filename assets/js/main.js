@@ -569,7 +569,16 @@ function buildProjects(repos, privateRepos = []) {
     });
   const shortcuts = CONFIG.shortcuts.map((project) => ({ ...project, logoKind: project.logoKind || 'folder' }));
 
-  const projects = [...featured, ...publicProjects, ...shortcuts];
+  const projects = [...featured, ...publicProjects, ...shortcuts].sort((a, b) => {
+    const aPinned = pinnedNames.indexOf(a.repo || a.slug || a.name);
+    const bPinned = pinnedNames.indexOf(b.repo || b.slug || b.name);
+    if (aPinned !== -1 || bPinned !== -1) {
+      if (aPinned === -1) return 1;
+      if (bPinned === -1) return -1;
+      return aPinned - bPinned;
+    }
+    return 0;
+  });
   projects.forEach((project, index) => {
     project.index = index;
     project.logo = makeLogo(project, index);
