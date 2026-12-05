@@ -7,7 +7,7 @@ Seshat Archive
   SYMBOL: symbols/seshat-archive.png
   TILE:   tiles/seshat-archive.png
 
-Kirby Mass Attack Recomp
-  SOURCE: PRIVATE BUILD
+kirby-mass-attack-recomp
+  SOURCE: https://github.com/idevslop/kirby-mass-attack-recomp
   SYMBOL: symbols/kirby-mass-attack-recomp.png
   TILE:   tiles/kirby-mass-attack-recomp.png
