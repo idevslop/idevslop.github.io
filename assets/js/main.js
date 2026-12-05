@@ -87,6 +87,7 @@ const taskMeta = $('#task-meta');
 const taskClose = $('#task-close');
 const desktopClose = $('#desktop-close');
 const objectWindow = $('#object-window');
+const windowBody = $('.window-body', objectWindow);
 const windowScrim = $('#window-scrim');
 const windowClose = $('#window-close');
 const windowTitle = $('#window-title');
@@ -101,9 +102,9 @@ const windowTopics = $('#window-topics');
 const windowLink = $('#window-link');
 const windowRelease = $('#window-release');
 const windowReleaseNote = $('#window-release-note');
-const windowShowcase = $('#window-showcase');
-const windowShowcaseLink = $('#window-showcase-link');
-const windowShowcaseVideo = $('#window-showcase-video');
+const windowReadme = $('#window-readme');
+const windowReadmeStatus = $('#window-readme-status');
+const windowReadmeBody = $('#window-readme-body');
 const windowFoot = $('#window-foot');
 const fxToggle = $('#fx-toggle');
 const screen = $('#screen');
@@ -127,6 +128,7 @@ const state = {
   windowProject: null,
   pendingWindowSlug: null,
   releaseToken: 0,
+  readmeToken: 0,
   selectedIndex: 0,
   lastFocus: null,
   fetchStarted: false,
@@ -561,7 +563,7 @@ function buildProjects(repos, privateRepos = []) {
         badge: repo.archived ? 'ARCHIVED' : 'PUBLIC REPO',
         external: false,
         logoKind: overrides.logoKind || 'sigil',
-        showcase: overrides.showcase,
+        repo: repo.name,
         private: false,
       };
     });
@@ -947,12 +949,105 @@ async function loadLatestRelease(project, token) {
   }
 }
 
-function stopShowcaseVideo() {
-  if (!windowShowcaseVideo) return;
-  windowShowcaseVideo.pause();
-  windowShowcaseVideo.removeAttribute('src');
-  windowShowcaseVideo.removeAttribute('poster');
-  windowShowcaseVideo.load();
+const README_CACHE_MS = 4 * 60 * 1000;
+const readmeCache = new Map();
+
+function rewriteReadmeUrls(root, repoName) {
+  const rawBase = `https://raw.githubusercontent.com/${CONFIG.user}/${repoName}/HEAD/`;
+  const blobBase = `https://github.com/${CONFIG.user}/${repoName}/blob/HEAD/`;
+  const absolutize = (value, base) => {
+    if (!value || value.startsWith('#') || value.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+      return value;
+    }
+    try {
+      return new URL(value, base).href;
+    } catch (error) {
+      return value;
+    }
+  };
+
+  root.querySelectorAll('a[href]').forEach((link) => {
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#')) return;
+    link.href = absolutize(href, blobBase);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  });
+
+  root.querySelectorAll('img[src]').forEach((image) => {
+    image.src = absolutize(image.getAttribute('src'), rawBase);
+    const srcset = image.getAttribute('srcset');
+    if (srcset) {
+      image.srcset = srcset.split(',').map((part) => {
+        const [url, descriptor] = part.trim().split(/\s+/, 2);
+        return `${absolutize(url, rawBase)}${descriptor ? ` ${descriptor}` : ''}`;
+      }).join(', ');
+    }
+  });
+
+  root.querySelectorAll('video[src], source[src]').forEach((media) => {
+    media.src = absolutize(media.getAttribute('src'), rawBase);
+  });
+
+  root.querySelectorAll('a.anchor').forEach((anchor) => anchor.remove());
+}
+
+function renderReadme(html, repoName, token) {
+  if (token !== state.readmeToken) return;
+  windowReadmeBody.innerHTML = html;
+  rewriteReadmeUrls(windowReadmeBody, repoName);
+  windowReadmeStatus.textContent = 'README.MD';
+}
+
+async function loadReadme(project, token) {
+  windowReadme.hidden = false;
+  windowReadmeBody.innerHTML = '';
+  windowReadmeStatus.textContent = 'LOADING…';
+
+  if (project.external) {
+    windowReadme.hidden = true;
+    return;
+  }
+
+  if (project.private || !project.repo) {
+    windowReadmeStatus.textContent = 'NOT PUBLIC';
+    windowReadmeBody.innerHTML = '<p class="readme-empty">README not available for a private build.</p>';
+    return;
+  }
+
+  const repoName = project.repo;
+  const cached = readmeCache.get(repoName);
+  if (cached && Date.now() - cached.at < README_CACHE_MS) {
+    renderReadme(cached.html, repoName, token);
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(CONFIG.user)}/${encodeURIComponent(repoName)}/readme`,
+      {
+        headers: { Accept: 'application/vnd.github.html+json' },
+        cache: 'no-store',
+      },
+    );
+    if (token !== state.readmeToken) return;
+
+    if (response.status === 404) {
+      windowReadmeStatus.textContent = 'NO README';
+      windowReadmeBody.innerHTML = '<p class="readme-empty">No README found in the repository root.</p>';
+      return;
+    }
+    if (!response.ok) throw new Error(`GitHub README responded ${response.status}`);
+
+    const html = await response.text();
+    if (token !== state.readmeToken) return;
+    readmeCache.set(repoName, { html, at: Date.now() });
+    renderReadme(html, repoName, token);
+  } catch (error) {
+    if (token !== state.readmeToken) return;
+    windowReadmeStatus.textContent = 'README UNAVAILABLE';
+    windowReadmeBody.innerHTML = '<p class="readme-empty">Could not load the README. Open the repository on GitHub to read it.</p>';
+  }
 }
 
 function openWindow(index) {
@@ -964,6 +1059,7 @@ function openWindow(index) {
   state.windowOpen = true;
   state.windowProject = project;
   const releaseToken = ++state.releaseToken;
+  const readmeToken = ++state.readmeToken;
 
   if (state.galleryOpen) {
     try {
@@ -1002,21 +1098,8 @@ function openWindow(index) {
   windowReleaseNote.hidden = true;
   windowReleaseNote.textContent = '';
 
-  windowShowcase.hidden = !project.showcase;
-  if (project.showcase) {
-    const showcase = project.showcase;
-    const videoSrc = typeof showcase === 'string' ? showcase : showcase.video;
-    const poster = typeof showcase === 'string' ? '' : (showcase.poster || '');
-    windowShowcaseVideo.pause();
-    windowShowcaseVideo.src = videoSrc;
-    windowShowcaseVideo.poster = poster;
-    windowShowcaseVideo.setAttribute('aria-label', `${project.name} preview video`);
-    windowShowcaseVideo.load();
-    windowShowcaseLink.href = typeof showcase === 'string' ? showcase : (showcase.href || videoSrc);
-  } else {
-    stopShowcaseVideo();
-    windowShowcaseLink.removeAttribute('href');
-  }
+  windowBody.scrollTop = 0;
+  loadReadme(project, readmeToken);
 
   if (!project.private && !project.external) {
     loadLatestRelease(project, releaseToken);
@@ -1034,10 +1117,12 @@ function closeWindow() {
   state.windowOpen = false;
   state.windowProject = null;
   state.releaseToken += 1;
+  state.readmeToken += 1;
   windowRelease.hidden = true;
   windowReleaseNote.hidden = true;
-  stopShowcaseVideo();
-  windowShowcase.hidden = true;
+  windowReadmeBody.querySelectorAll('video').forEach((video) => video.pause());
+  windowReadmeBody.innerHTML = '';
+  windowReadme.hidden = true;
   objectWindow.hidden = true;
   windowScrim.hidden = true;
   document.title = state.galleryOpen ? 'ARCHIVE.EXE — IDEVSLOP/OS' : BASE_TITLE;
@@ -1742,7 +1827,7 @@ function initEvents() {
 
   objectWindow.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [windowClose, windowLink, windowRelease, windowShowcaseLink].filter((element) => (
+    const focusable = [windowClose, windowLink, windowRelease].filter((element) => (
       element
       && !element.hidden
       && element.getAttribute('aria-disabled') !== 'true'

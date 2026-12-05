@@ -611,23 +611,19 @@ svg {
   text-transform: uppercase;
 }
 
-.terminal-ad .ad-figure figcaption a,
-.window-showcase figcaption a {
+.terminal-ad .ad-figure figcaption a {
   color: var(--faint);
   text-decoration: none;
 }
 
 .terminal-ad .ad-figure figcaption a:hover,
-.terminal-ad .ad-figure figcaption a:focus-visible,
-.window-showcase figcaption a:hover,
-.window-showcase figcaption a:focus-visible {
+.terminal-ad .ad-figure figcaption a:focus-visible {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.terminal-ad .ad-figure video,
-.window-showcase video {
+.terminal-ad .ad-figure video {
   display: block;
   width: 100%;
   height: auto;
@@ -1301,22 +1297,199 @@ svg {
   text-transform: uppercase;
 }
 
-.window-showcase {
+.window-readme {
   margin: 20px 0 0;
-  border: 1px solid var(--line-soft);
-  background: #000;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
 }
 
-.window-showcase figcaption {
+.window-readme-bar {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 12px;
   color: var(--faint);
   font-family: var(--mono);
   font-size: 7px;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.window-readme-body {
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.window-readme-body > :first-child {
+  margin-top: 0;
+}
+
+.window-readme-body > :last-child {
+  margin-bottom: 0;
+}
+
+.window-readme-body h1,
+.window-readme-body h2,
+.window-readme-body h3,
+.window-readme-body h4,
+.window-readme-body h5,
+.window-readme-body h6 {
+  margin: 22px 0 10px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.window-readme-body h1 {
+  font-size: 18px;
+}
+
+.window-readme-body h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+
+.window-readme-body h3 {
+  font-size: 12px;
+}
+
+.window-readme-body h4,
+.window-readme-body h5,
+.window-readme-body h6 {
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.window-readme-body p {
+  margin: 0 0 12px;
+}
+
+.window-readme-body a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.window-readme-body a:hover {
+  background: var(--ink);
+  color: #000;
+  text-decoration: none;
+}
+
+.window-readme-body .anchor {
+  display: none;
+}
+
+.window-readme-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.window-readme-body img[width] {
+  border: 1px solid var(--line-soft);
+}
+
+.window-readme-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0;
+  border: 1px solid var(--line-soft);
+  background: #000;
+}
+
+.window-readme-body ul,
+.window-readme-body ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.window-readme-body li {
+  margin-bottom: 4px;
+}
+
+.window-readme-body blockquote {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--faint);
+}
+
+.window-readme-body code {
+  padding: 1px 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: var(--mono);
+  font-size: 0.95em;
+}
+
+.window-readme-body pre {
+  overflow-x: auto;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  background: #000;
+}
+
+.window-readme-body pre code {
+  padding: 0;
+  background: none;
+}
+
+.window-readme-body table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+
+.window-readme-body th,
+.window-readme-body td {
+  padding: 6px 8px;
+  border: 1px solid var(--line-soft);
+  text-align: left;
+}
+
+.window-readme-body th {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.window-readme-body hr {
+  margin: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.window-readme-body details {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+}
+
+.window-readme-body summary {
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.window-readme-body .octicon {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.window-readme-body .readme-empty {
+  margin: 0;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
