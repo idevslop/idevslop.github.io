@@ -14,7 +14,7 @@ Single static page. No framework, no build step, no trackers.
 - **Snake minigame** — `snake` launches a light `SNAKE.EXE` board in the terminal. Steer with arrows or `WASD`, pause with `Space`, and exit with `Esc`. Works with on-screen controls on touch devices and remembers your best score locally.
 - **Release downloads** — every public repo inspector resolves the latest GitHub release. If it has assets, the download button points straight at the newest asset (preferring one matching the visitor’s OS); otherwise it opens the release page. Repos without releases show a clear `NO RELEASES` state.
 - **Seshat showcase** — the Seshat Archive inspector includes the 36-second preview video. The `seshat` command embeds the same video into the terminal with a short pitch and repo/release links.
-- **Live repository data** — public repositories come from the GitHub REST API and are cached for 15 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
+- **Live repository data** — public repositories come from the GitHub REST API and are cached for 5 minutes. Descriptions, languages, stars, topics, and push dates come from GitHub.
 - **Unique ASCII logos** — Seshat gets a star sigil; every other public repo gets a symmetric glyph seeded from its name and index, framed with its language badge and an object number.
 - **CRT treatment** — scanlines, an animated scan bar, flicker, grain, a glass reflection, and a slight barrel/fisheye warp applied to the scanline overlay from `assets/img/crt-map.png`. The `FX` control in the bezel turns the effects off and persists the choice.
 - **Mobile lite mode** — narrow screens, touch devices, and reduced-motion users automatically drop the SVG warp, animated noise/scan bar/flicker, text glows, and heavy shadows. Static scanlines remain, and the `FX` control switches between `LITE` and `OFF` without ever loading the full effect stack.
@@ -67,7 +67,7 @@ const CONFIG = {
   exclude: [],               // extra repo names to hide
   github: 'https://github.com/idevslop',
   pinned: ['seshat-archive'],// shown first, in this order
-  featured: [],              // private builds shown before public repos
+  featured: [ /* private builds */ ],  // shown before public repos
   shortcuts: [ ... ],        // desktop shortcuts such as the GitHub index
 };
 ```
@@ -110,7 +110,7 @@ const CONFIG = {
 
 ## Notes
 
-- Repository data is cached in `localStorage` for 15 minutes. Latest-release lookups are cached in memory per repo for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or the featured build and shortcuts on a first visit), and release buttons fall back to the GitHub release page.
+- Repository data is cached in `localStorage` for 5 minutes. Latest-release lookups are cached in memory per repo for 15 minutes. If GitHub is unreachable, the archive falls back to the cached index (or private builds and shortcuts on a first visit), and release buttons fall back to the GitHub release page.
 - Unauthenticated GitHub API requests are limited to 60 per hour per visitor IP; the caches keep normal browsing well under that.
 - The CRT warp is a static SVG displacement map applied to the scanline overlay, so the text stays sharp, the terminal clips cleanly, and the effect costs nothing per frame. `FX` disables it along with the overlay.
 - VT323 and Cascadia Mono are licensed under the SIL Open Font License; see `assets/fonts/OFL.txt` and `assets/fonts/OFL-CascadiaMono.txt`.

@@ -10,10 +10,27 @@ const CONFIG = {
   profileRepo: 'idevslop',
   exclude: [],
   cacheKey: 'idevslop:os:repos:v3',
-  cacheMs: 15 * 60 * 1000,
+  cacheMs: 5 * 60 * 1000,
   github: 'https://github.com/idevslop',
   pinned: ['seshat-archive'],
-  featured: [],
+  featured: [
+    {
+      repo: 'kirby-mass-attack-recomp',
+      name: 'Kirby Mass Attack Recomp',
+      slug: 'kirby-mass-attack-recomp',
+      description: 'A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation.',
+      longDescription: 'A native PC port of Kirby Mass Attack (Nintendo DS), built by static recompilation. Boots to the first level. Private build — source not public yet.',
+      language: 'Python',
+      stars: null,
+      forks: null,
+      pushedAt: null,
+      topics: ['kirby', 'ndsrecomp', 'nintendo-ds', 'pc-port'],
+      url: 'https://github.com/idevslop',
+      linkLabel: 'OPEN GITHUB PROFILE ↗',
+      badge: 'PRIVATE BUILD',
+      logoKind: 'sigil',
+    },
+  ],
   shortcuts: [
     {
       name: 'GitHub / All Repos',
@@ -128,6 +145,7 @@ const state = {
   selectedIndex: 0,
   lastFocus: null,
   fetchStarted: false,
+  fetching: false,
   fx: readFx(),
 };
 
