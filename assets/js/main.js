@@ -989,6 +989,10 @@ function rewriteReadmeUrls(root, repoName) {
     media.src = absolutize(media.getAttribute('src'), rawBase);
   });
 
+  root.querySelectorAll('video[poster]').forEach((media) => {
+    media.poster = absolutize(media.getAttribute('poster'), rawBase);
+  });
+
   root.querySelectorAll('a.anchor').forEach((anchor) => anchor.remove());
 }
 
@@ -996,7 +1000,7 @@ function renderReadme(html, repoName, token) {
   if (token !== state.readmeToken) return;
   windowReadmeBody.innerHTML = html;
   rewriteReadmeUrls(windowReadmeBody, repoName);
-  windowReadmeStatus.textContent = 'README.MD';
+  windowReadmeStatus.textContent = 'LOADED';
 }
 
 async function loadReadme(project, token) {
