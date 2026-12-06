@@ -1,13 +1,18 @@
 IDEVSLOP/OS — BRANDING ICON EXPORT
 AUTO-GENERATED FROM THE ARCHIVE
-OBJECTS: 2
+OBJECTS: 3
 
 Seshat Archive
   SOURCE: https://github.com/idevslop/seshat-archive
   SYMBOL: symbols/seshat-archive.png
   TILE:   tiles/seshat-archive.png
 
-kirby-mass-attack-recomp
-  SOURCE: https://github.com/idevslop/kirby-mass-attack-recomp
+Kirby Mass Attack Recomp
+  SOURCE: PRIVATE BUILD
   SYMBOL: symbols/kirby-mass-attack-recomp.png
   TILE:   tiles/kirby-mass-attack-recomp.png
+
+mass-attack-recomp
+  SOURCE: https://github.com/idevslop/mass-attack-recomp
+  SYMBOL: symbols/mass-attack-recomp.png
+  TILE:   tiles/mass-attack-recomp.png
